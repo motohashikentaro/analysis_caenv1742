@@ -35,10 +35,42 @@ struct Direction {
 };
 
 struct Point {
-    int run;
     double energy;
     double sigma_diff;
     double error;
+    std::size_t n_runs;
+};
+
+// 同条件のRunについて、分散を重み付き平均する。
+struct VarianceAccumulator {
+    double sum_weights = 0.0;
+    double sum_weighted_variances = 0.0;
+    std::size_t n_runs = 0;
+
+    void Add(double sigma, double sigma_error)
+    {
+        const double variance = sigma * sigma;
+
+        const double variance_error =
+            2.0 * sigma * sigma_error;
+
+        const double weight =
+            1.0 / (variance_error * variance_error);
+
+        sum_weights += weight;
+        sum_weighted_variances += weight * variance;
+        ++n_runs;
+    }
+
+    double Mean() const
+    {
+        return sum_weighted_variances / sum_weights;
+    }
+
+    double Error() const
+    {
+        return std::sqrt(1.0 / sum_weights);
+    }
 };
 
 // 全エネルギーで共通に使用するタングステンなしの基準。
@@ -51,6 +83,10 @@ const std::array<Direction, 4> kDirections{{
 
 // 方向ごとに、nw -> 点の一覧を保持。
 using PointsByPlate = std::map<int, std::vector<Point>>;
+
+// nw -> energy -> 分散の集約情報
+using AccumulatorsByCondition =
+    std::map<int, std::map<double, VarianceAccumulator>>;
 
 std::string Trim(const std::string& text)
 {
@@ -178,7 +214,7 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
         }
     }
 
-    std::array<PointsByPlate, 4> points;
+    std::array<AccumulatorsByCondition, 4> accumulators;
     std::size_t line_number = 1;
 
     while (std::getline(input, line)) {
@@ -202,7 +238,8 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
                 return fields.at(columns.at(name));
             };
 
-            const double position = std::stod(get("position"));
+            const double position =
+                std::stod(get("position"));
 
             if (!std::isfinite(position)) {
                 throw std::runtime_error("Invalid position");
@@ -212,7 +249,8 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
                 continue;
             }
 
-            const int run = std::stoi(get("run_number"));
+            const int run =
+                std::stoi(get("run_number"));
 
             // 基準測定をタングステンありの系列に入れない。
             if (run >= 5434 && run <= 5438) {
@@ -222,7 +260,8 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
             const int fit_status =
                 std::stoi(get("fit_status"));
 
-            const std::string valid_text = get("fit_valid");
+            const std::string valid_text =
+                get("fit_valid");
 
             const bool fit_valid =
                 valid_text == "1" || valid_text == "true";
@@ -242,17 +281,22 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
                 continue;
             }
 
-            const double energy = std::stod(get("energy"));
-            const double sigma = std::stod(get("sigma_mm"));
+            const double energy =
+                std::stod(get("energy"));
+
+            const double sigma =
+                std::stod(get("sigma_mm"));
+
             const double sigma_error =
                 std::stod(get("sigma_err_mm"));
 
+            // 誤差0では重みを計算できない。
             if (!std::isfinite(energy)
                 || !std::isfinite(sigma)
                 || !std::isfinite(sigma_error)
                 || energy <= 0.0
                 || sigma <= 0.0
-                || sigma_error < 0.0) {
+                || sigma_error <= 0.0) {
                 throw std::runtime_error(
                     "Invalid energy, sigma, or sigma error"
                 );
@@ -270,37 +314,11 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
 
                 direction_found = true;
 
-                const auto& reference = direction.reference;
-
-                const double variance_difference =
-                    sigma * sigma
-                    - reference.sigma * reference.sigma;
-
-                if (variance_difference <= 0.0) {
-                    std::cerr
-                        << "[Skip] Non-positive variance difference: "
-                        << "Run " << run << " "
-                        << direction.side << "_"
-                        << direction.axis << '\n';
-
-                    break;
-                }
-
-                const double sigma_diff =
-                    std::sqrt(variance_difference);
-
-                const double error =
-                    std::hypot(
-                        sigma * sigma_error,
-                        reference.sigma * reference.error
-                    ) / sigma_diff;
-
-                points[d][nw].push_back({
-                    run,
-                    energy,
-                    sigma_diff,
-                    error
-                });
+                // 基準との差はまだ取らず、分散を集約する。
+                accumulators[d][nw][energy].Add(
+                    sigma,
+                    sigma_error
+                );
 
                 break;
             }
@@ -318,6 +336,71 @@ std::array<PointsByPlate, 4> ReadPoints(const fs::path& path)
                 "CSV line " + std::to_string(line_number)
                 + ": " + error.what()
             );
+        }
+    }
+
+    std::array<PointsByPlate, 4> points;
+
+    // 全Runを読み終えた後、同条件の平均分散から基準を差し引く。
+    for (std::size_t d = 0; d < kDirections.size(); ++d) {
+        const auto& direction = kDirections[d];
+        const auto& reference = direction.reference;
+
+        const double reference_variance =
+            reference.sigma * reference.sigma;
+
+        const double reference_variance_error =
+            2.0 * reference.sigma * reference.error;
+
+        for (const auto& [nw, energy_groups] : accumulators[d]) {
+            for (const auto& [energy, accumulator] : energy_groups) {
+                const double mean_variance =
+                    accumulator.Mean();
+
+                const double mean_variance_error =
+                    accumulator.Error();
+
+                const double variance_difference =
+                    mean_variance - reference_variance;
+
+                if (variance_difference <= 0.0) {
+                    std::cerr
+                        << "[Skip] Non-positive mean variance difference: "
+                        << direction.side << "_" << direction.axis
+                        << ", nw=" << nw
+                        << ", energy=" << energy
+                        << ", n_runs=" << accumulator.n_runs
+                        << '\n';
+
+                    continue;
+                }
+
+                const double sigma_diff =
+                    std::sqrt(variance_difference);
+
+                // 共通の基準誤差は平均後に一度だけ加える。
+                const double error =
+                    std::hypot(
+                        mean_variance_error,
+                        reference_variance_error
+                    ) / (2.0 * sigma_diff);
+
+                points[d][nw].push_back({
+                    energy,
+                    sigma_diff,
+                    error,
+                    accumulator.n_runs
+                });
+
+                std::cout
+                    << direction.side << "_" << direction.axis
+                    << ", nw=" << nw
+                    << ", energy=" << energy
+                    << ", n_runs=" << accumulator.n_runs
+                    << ", sigma_diff=" << sigma_diff
+                    << " +/- " << error
+                    << " mm\n";
+            }
         }
     }
 
@@ -390,7 +473,8 @@ int main(int argc, char* argv[])
 
             const auto& direction = kDirections[d];
 
-            multigraphs[d] = std::make_unique<TMultiGraph>();
+            multigraphs[d] =
+                std::make_unique<TMultiGraph>();
 
             const std::string title =
                 direction.side + " " + direction.axis
@@ -408,7 +492,7 @@ int main(int argc, char* argv[])
             legends[d]->SetFillStyle(0);
 
             for (auto& [nw, values] : points[d]) {
-                // 同じエネルギーの点も削除せず保持する。
+                // 条件ごとの代表点をエネルギー順に並べる。
                 std::stable_sort(
                     values.begin(),
                     values.end(),
@@ -417,7 +501,8 @@ int main(int argc, char* argv[])
                     }
                 );
 
-                auto graph = std::make_unique<TGraphErrors>();
+                auto graph =
+                    std::make_unique<TGraphErrors>();
 
                 const std::string name =
                     "graph_" + direction.side
@@ -454,7 +539,7 @@ int main(int argc, char* argv[])
                     "pe"
                 );
 
-                // 同一エネルギーに複数点があるため線で結ばない。
+                // 従来どおり、線で結ばず点と誤差棒を描く。
                 multigraphs[d]->Add(graph.release(), "P");
 
                 std::cout

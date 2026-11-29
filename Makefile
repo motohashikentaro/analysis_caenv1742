@@ -73,7 +73,9 @@ APPS = \
 	   analysis_for_meeting_dif \
 	   analysis_for_meeting_sigma \
 	   analysis_allrun_extra_data \
-	   analysis_energy_dependence 
+	   analysis_energy_dependence \
+	   analysis_tungsten_dependence \
+	   analysis_position_dependence
 
 TARGETS = $(addprefix $(BIN_DIR)/,$(APPS))
 
