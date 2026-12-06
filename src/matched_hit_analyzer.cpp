@@ -46,6 +46,9 @@ std::optional<ReconstructedHitPosition> MatchedHitAnalyzer::Reconstruct(const st
     std::array<std::vector<StripHit>, 4> layer_hits;
     std::array<std::vector<PixelHit>, 2> pixel_hits;
 
+    double total_charge_front = 0.0;
+    double total_charge_back = 0.0;
+
     for(const auto& hit: hits){
         if(hit.board == 0){
             const StripPosition pos = Digi2CorrectStripPosition(hit.ch);
@@ -64,6 +67,11 @@ std::optional<ReconstructedHitPosition> MatchedHitAnalyzer::Reconstruct(const st
             if(pos.x < 0 || pos.y < 0) continue;
 
             pixel_hits[lgad].push_back({pos, hit.charge, hit.peak_adc});
+            if(lgad == 0){
+                total_charge_front += hit.charge;
+            }else if(lgad == 1){
+                total_charge_back += hit.charge;
+            }
         }
     }
 
@@ -91,7 +99,9 @@ std::optional<ReconstructedHitPosition> MatchedHitAnalyzer::Reconstruct(const st
         .dut_position_front = *dut_position_front,
         .dut_position_back = *dut_position_back,
         .n_hit_ch_front = static_cast<int>(pixel_hits[0].size()),
-        .n_hit_ch_back = static_cast<int>(pixel_hits[1].size())
+        .n_hit_ch_back = static_cast<int>(pixel_hits[1].size()),
+        .total_charge_front = total_charge_front,
+        .total_charge_back = total_charge_back
     };
 
     return rhe;

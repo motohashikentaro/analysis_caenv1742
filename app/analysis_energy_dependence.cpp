@@ -434,20 +434,25 @@ int main(int argc, char* argv[])
 
         auto points = ReadPoints(input_path);
 
-        bool has_points = false;
+        double max_sigma_diff = 0.0;
 
         for (const auto& direction_points : points) {
-            if (!direction_points.empty()) {
-                has_points = true;
-                break;
+            for (const auto& [nw, values] : direction_points) {
+                for (const auto& point : values) {
+                    max_sigma_diff =
+                        std::max(max_sigma_diff, point.sigma_diff);
+                }
             }
         }
 
-        if (!has_points) {
+        if (max_sigma_diff <= 0.0) {
             throw std::runtime_error(
                 "No valid points for position = -1"
             );
         }
+
+        // 全padで同じ縦軸範囲を使う。誤差棒は上限に含めない。
+        const double y_max = 1.1 * max_sigma_diff;
 
         fs::create_directories(output_dir);
 
@@ -483,6 +488,8 @@ int main(int argc, char* argv[])
                 + ";#sqrt{#sigma_{W}^{2}-#sigma_{0}^{2}} [mm]";
 
             multigraphs[d]->SetTitle(title.c_str());
+            multigraphs[d]->SetMinimum(0.0);
+            multigraphs[d]->SetMaximum(y_max);
 
             legends[d] = std::make_unique<TLegend>(
                 0.68, 0.66, 0.88, 0.88

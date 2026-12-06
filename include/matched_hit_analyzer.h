@@ -21,6 +21,9 @@ struct ReconstructedHitPosition{
 
     int n_hit_ch_front;
     int n_hit_ch_back;
+
+    double total_charge_front = 0.0;
+    double total_charge_back = 0.0;
 };
 
 struct MatchedHitAnalyzer{

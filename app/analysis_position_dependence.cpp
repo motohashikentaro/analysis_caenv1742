@@ -443,6 +443,21 @@ void DrawEnergy(
     const std::string energy_label = EnergyLabel(energy);
     const std::string energy_tag = EnergyTag(energy);
 
+    double max_sigma_diff = 0.0;
+
+    for (const auto& points_by_plate : direction_points) {
+        for (const auto& [nw, values] : points_by_plate) {
+            for (const auto& point : values) {
+                max_sigma_diff =
+                    std::max(max_sigma_diff, point.sigma_diff);
+            }
+        }
+    }
+
+    // 各エネルギーの全padで同じ縦軸範囲を使う。
+    // 誤差棒は上限に含めない。
+    const double y_max = 1.1 * max_sigma_diff;
+
     std::array<std::unique_ptr<TMultiGraph>, 4> multigraphs;
     std::array<std::unique_ptr<TLegend>, 4> legends;
 
@@ -471,6 +486,8 @@ void DrawEnergy(
             + ";#sqrt{#sigma_{W}^{2}-#sigma_{0}^{2}} [mm]";
 
         multigraphs[d]->SetTitle(title.c_str());
+        multigraphs[d]->SetMinimum(0.0);
+        multigraphs[d]->SetMaximum(y_max);
 
         legends[d] = std::make_unique<TLegend>(
             0.68, 0.66, 0.88, 0.88

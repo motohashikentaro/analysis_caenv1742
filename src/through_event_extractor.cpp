@@ -43,6 +43,8 @@ void ThroughEventExtractor::ThroughEventExtraction(){
     tree->Branch("slope_y", &te.slope_y);
     tree->Branch("n_hit_ch_front", &te.n_hit_ch_front);
     tree->Branch("n_hit_ch_back", &te.n_hit_ch_back);
+    tree->Branch("total_charge_front", &te.total_charge_front);
+    tree->Branch("total_charge_back", &te.total_charge_back);
 
     TNamed run_number("run_number", hd_.run_number_.c_str());
     TNamed feature_condition_metadata("feature_condition", hd_.feature_condition_.c_str());
@@ -83,6 +85,9 @@ void ThroughEventExtractor::ThroughEventExtraction(){
 
         te.n_hit_ch_front = rhe->n_hit_ch_front;
         te.n_hit_ch_back = rhe->n_hit_ch_back;
+
+        te.total_charge_front = rhe->total_charge_front;
+        te.total_charge_back = rhe->total_charge_back;
 
         tree->Fill();
     };

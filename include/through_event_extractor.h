@@ -27,6 +27,9 @@ struct ThroughEvent{
 
     int n_hit_ch_front;
     int n_hit_ch_back;
+
+    double total_charge_front;
+    double total_charge_back;
 };
 
 class ThroughEventExtractor{
