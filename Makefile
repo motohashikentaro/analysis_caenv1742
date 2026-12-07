@@ -49,6 +49,7 @@ APPS = \
 	   feature_extractor \
 	   hit_extractor \
 	   through_event_extractor \
+	   through_event_extractor_jps2026 \
 	   waveform_search \
 	   feature_summary \
 	   hit_summary \
@@ -87,6 +88,8 @@ dirs:
 
 $(BUILD_DIR)/%.o: src/%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/reconstruction_conditions.o: include/reconstruction_conditions.h include/alignment_data.h
 
 $(BIN_DIR)/%: app/%.cpp $(OBJ)
 	$(CXX) $(CXXFLAGS) $^ -o $@

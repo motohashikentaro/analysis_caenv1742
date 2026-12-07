@@ -720,3 +720,104 @@ const ReconstructionConditions::PixelReconstructionCondition ReconstructionCondi
     "Shower2HitAdcWeightNewAlignment",
     Shower2HitAdcWeightNewAlignmentReconstructionCondition
 };
+
+// Frozen JPS 2026 conditions; legacy conditions above retain their behavior.
+std::optional<double> ReconstructionConditions::Jps2026AlignmentStripReconstructionCondition(const std::vector<StripHit>& hits, StripLayer layer){
+    if(hits.size() < 2) return std::nullopt;
+
+    std::vector<StripHit> sorted_hits = hits;
+
+    std::sort(
+        sorted_hits.begin(),
+        sorted_hits.end(),
+        [](const StripHit& a, const StripHit& b){
+            return a.charge > b.charge;
+        }
+    );
+
+    const StripHit& leading = sorted_hits[0];
+    const StripHit& subleading = sorted_hits[1];
+
+    if(std::abs(leading.position - subleading.position) != 1.0)
+        return std::nullopt;
+
+    const double total_charge =
+        leading.charge + subleading.charge;
+
+    if(total_charge == 0.0)
+        return std::nullopt;
+
+    const double reconstructed_position =
+        (
+            leading.position * leading.charge
+            + subleading.position * subleading.charge
+        ) / total_charge;
+
+    double position =
+        CorrectStripPosition(reconstructed_position);
+
+    const Jps2026AlignmentStripData ad;
+
+    switch(layer){
+        case StripLayer::FrontX:
+        case StripLayer::FrontY:
+            break;
+
+        case StripLayer::BackX:
+            position -= ad.x;
+            break;
+
+        case StripLayer::BackY:
+            position -= ad.y;
+            break;
+    }
+
+    return position;
+}
+
+std::optional<ReconstructedPixelPosition> ReconstructionConditions::Shower2HitJps2026AlignmentReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer){
+    if(hits.empty()) return std::nullopt;
+
+    double total_charge = 0.0;
+    double weighted_x = 0.0;
+    double weighted_y = 0.0;
+
+    if(hits.size() < 2) return std::nullopt; // Ensure there are at least 2 hits
+
+    for(const auto& hit: hits){
+        const double weight = hit.charge;
+
+        weighted_x += weight * static_cast<double>(hit.position.x);
+        weighted_y += weight * static_cast<double>(hit.position.y);
+        total_charge += weight;
+    }
+
+    if(total_charge == 0.0) return std::nullopt; // Avoid division by zero
+
+    double reconstructed_x = weighted_x / total_charge;
+    double reconstructed_y = weighted_y / total_charge;
+
+    ReconstructedPixelPosition position = CorrectPixelPosition({reconstructed_x, reconstructed_y});
+
+    const Jps2026AlignmentDutData ad;
+
+    if(layer == PixelLayer::Front){
+        position.x -= ad.front_x;
+        position.y -= ad.front_y;
+    }else if(layer == PixelLayer::Back){
+        position.x -= ad.back_x;
+        position.y -= ad.back_y;
+    }
+
+    return position;
+}
+
+const ReconstructionConditions::StripReconstructionCondition ReconstructionConditions::Jps2026AlignmentStrip{
+    "Jps2026AlignmentStrip",
+    Jps2026AlignmentStripReconstructionCondition
+};
+
+const ReconstructionConditions::PixelReconstructionCondition ReconstructionConditions::Shower2HitJps2026Alignment{
+    "Shower2HitJps2026Alignment",
+    Shower2HitJps2026AlignmentReconstructionCondition
+};

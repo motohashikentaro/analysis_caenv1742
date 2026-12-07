@@ -46,6 +46,7 @@ struct CorrelationAnalyzer{
         TH1D* DifferenceBackExtrapolatedTrackDutPositionYWithShower();
 
     private:
+        TH2D* DutPositionExtrapolatedTrackCorrelation(const char* side, const char* axis);
         ThroughEventData& td_;
 };
 

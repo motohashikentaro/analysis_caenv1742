@@ -10,6 +10,10 @@
 
 #include <vector>
 #include <array>
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <nlohmann/json.hpp>
 
 #include <TH2D.h>
 #include <TH1D.h>
@@ -146,34 +150,58 @@ TH2D* CorrelationAnalyzer::BackStripFrontDutYCorrelation(){
 }
 
 TH2D* CorrelationAnalyzer::FrontDutPositionExtrapolatedTrackXCorrelation(){
-    TH2D* hist = new TH2D(Form("front_dut_position_extrapolated_track_x_corr_%p", this), ";Extrapolated DUT Position Front X [mm];Reconstructed DUT Position Front X [mm]", 32, -2, 2, 32, -2, 2);
-
-    td_.tree_->Draw(Form("dut_position_front_x:extrapolated_front_x>>%s", hist->GetName()), "", "colz");
-
-    return hist;
+    return DutPositionExtrapolatedTrackCorrelation("front", "x");
 }
 
 TH2D* CorrelationAnalyzer::BackDutPositionExtrapolatedTrackXCorrelation(){
-    TH2D* hist = new TH2D(Form("back_dut_position_extrapolated_track_x_corr_%p", this), ";Extrapolated DUT Position Back X [mm];Reconstructed DUT Position Back X [mm]", 32, -2, 2, 32, -2, 2);
-
-    td_.tree_->Draw(Form("dut_position_back_x:extrapolated_back_x>>%s", hist->GetName()), "", "colz");
-
-    return hist;
+    return DutPositionExtrapolatedTrackCorrelation("back", "x");
 }
 
 TH2D* CorrelationAnalyzer::FrontDutPositionExtrapolatedTrackYCorrelation(){
-    TH2D* hist = new TH2D(Form("front_dut_position_extrapolated_track_y_corr_%p", this), ";Extrapolated DUT Position Front Y [mm];Reconstructed DUT Position Front Y [mm]", 32, -2, 2, 32, -2, 2);
-
-    td_.tree_->Draw(Form("dut_position_front_y:extrapolated_front_y>>%s", hist->GetName()), "", "colz");
-
-    return hist;
+    return DutPositionExtrapolatedTrackCorrelation("front", "y");
 }
 
 TH2D* CorrelationAnalyzer::BackDutPositionExtrapolatedTrackYCorrelation(){
-    TH2D* hist = new TH2D(Form("back_dut_position_extrapolated_track_y_corr_%p", this), ";Extrapolated DUT Position Back Y [mm];Reconstructed DUT Position Back Y [mm]", 32, -2, 2, 32, -2, 2);
+    return DutPositionExtrapolatedTrackCorrelation("back", "y");
+}
 
-    td_.tree_->Draw(Form("dut_position_back_y:extrapolated_back_y>>%s", hist->GetName()), "", "colz");
-
+TH2D* CorrelationAnalyzer::DutPositionExtrapolatedTrackCorrelation(const char* side, const char* axis){
+    const bool centered = td_.strip_reconstruction_condition_ == "Jps2026AlignmentStrip"
+        && td_.pixel_reconstruction_condition_ == "Shower2HitJps2026Alignment";
+    double offset = 0.0;
+    double half_range = 2.0;
+    if(centered){
+        auto* saved = dynamic_cast<TNamed*>(td_.file_->Get("alignment_constants_mm"));
+        if(!saved) throw std::runtime_error("Missing saved JPS2026 alignment constants");
+        const auto constants = nlohmann::json::parse(saved->GetTitle());
+        if(constants.at("unit") != "mm") throw std::runtime_error("Expected alignment in mm");
+        // Aligned coordinate = local coordinate - saved offset.
+        offset = constants.at(std::string("dut_") + side).at(axis).get<double>();
+        // Use the same symmetric range for all four pads, retaining 0.125 mm bins.
+        for(const auto* s : {"front", "back"}){
+            for(const auto* a : {"x", "y"}){
+                const double value = constants.at(std::string("dut_") + s).at(a).get<double>();
+                if(!std::isfinite(value)) throw std::runtime_error("Non-finite alignment offset");
+                for(const auto& branch : {std::string("dut_position_") + s + "_" + a,
+                                         std::string("extrapolated_") + s + "_" + a}){
+                    if(td_.tree_->GetEntries()){
+                        half_range = std::max(half_range, std::abs(td_.tree_->GetMinimum(branch.c_str()) + value) + 0.125);
+                        half_range = std::max(half_range, std::abs(td_.tree_->GetMaximum(branch.c_str()) + value) + 0.125);
+                    }
+                }
+            }
+        }
+        half_range = std::ceil(half_range / 0.125) * 0.125;
+    }
+    const std::string name = Form("%s_dut_position_extrapolated_track_%s_corr_%p", side, axis, this);
+    const std::string suffix = centered ? " relative to DUT center [mm]" : " [mm]";
+    const std::string title = std::string(";") + "Extrapolated " + side + " " + axis + suffix
+        + ";Reconstructed " + side + " " + axis + suffix;
+    const int bins = centered ? static_cast<int>(std::lround(2.0 * half_range / 0.125)) : 32;
+    auto* hist = new TH2D(name.c_str(), title.c_str(), bins, -half_range, half_range, bins, -half_range, half_range);
+    const std::string expression = Form("(dut_position_%s_%s+(%.17g)):(extrapolated_%s_%s+(%.17g))>>%s",
+        side, axis, offset, side, axis, offset, name.c_str());
+    td_.tree_->Draw(expression.c_str(), "", "goff");
     return hist;
 }
 

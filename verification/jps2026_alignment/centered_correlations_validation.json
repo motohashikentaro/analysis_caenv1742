@@ -1,0 +1,114 @@
+[
+  {
+    "run": "05088",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05115",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 2.875,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05141",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.25,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05158",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05174-05187",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.25,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05174",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.0,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05193",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05218",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05254",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.25,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05265",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.0,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05298",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05335",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.25,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05372",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05394",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05428",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.25,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  },
+  {
+    "run": "05434-05438",
+    "all_events_in_all_four_pads": true,
+    "histograms_match_event_coordinates": true,
+    "common_half_range_mm": 3.125,
+    "max_unbinned_difference_change_mm": 4.440892098500626e-16
+  }
+]

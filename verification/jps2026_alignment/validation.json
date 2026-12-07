@@ -1,0 +1,889 @@
+{
+  "input_directory": "/home/motohashi/work/analysis_caenv1742/data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut",
+  "output_directory": "/home/motohashi/work/analysis_caenv1742/data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/Jps2026AlignmentStrip-Shower2HitJps2026Alignment",
+  "files": [
+    {
+      "file": "through_event_05088.root",
+      "entries": 815,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "58f9009ea5daeeaca9abf739058e0be2c41fa1d1c60088ab592332d496eb3402"
+    },
+    {
+      "file": "through_event_05115.root",
+      "entries": 1253,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "7faddfea7078c2ceb5d6e43e9753e5588f1ddde231bddefa74d989bceb8a69c1"
+    },
+    {
+      "file": "through_event_05141.root",
+      "entries": 1155,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "3048df661a71577aa868b1cba2daeb2fff19a3a8c4c0d241140514a3106cd349"
+    },
+    {
+      "file": "through_event_05158.root",
+      "entries": 1144,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "7f8bcc8f1e9d7ebdb166a14e47174cf585d84ef03ce58af72b743aa08f9c7240"
+    },
+    {
+      "file": "through_event_05174-05187.root",
+      "entries": 6950,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "aed45ffb029aaca87dbbaa47736528c4b8708bc429d3012c99fbbd8ffca81f59"
+    },
+    {
+      "file": "through_event_05174.root",
+      "entries": 1447,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "31aba47d0a1f04de5edd74eeb7eb111058302de3cf2cb28bc81819d4f49ad787"
+    },
+    {
+      "file": "through_event_05193.root",
+      "entries": 385,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "30460ed55c441be84e6cf622909f74ab99519bdcb15a35dba0a6ef17384b55fa"
+    },
+    {
+      "file": "through_event_05218.root",
+      "entries": 995,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "0d6580155756997f5b586d0c8535f7f336250979bf272ef327ef1aaafbc5fccf"
+    },
+    {
+      "file": "through_event_05254.root",
+      "entries": 1938,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "075ac448f4fe89b6ffbc914ea763a321d898cf83b00f742d032aeffe2599eb41"
+    },
+    {
+      "file": "through_event_05265.root",
+      "entries": 1842,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "dbc6ff18bd1d5560e90527d61edb2fc8013cdf14e8f394c267de3700b1cd4caf"
+    },
+    {
+      "file": "through_event_05298.root",
+      "entries": 609,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "ae18a004cdbd5321665a6b8714a33b65ed8b36696bbc339e7826bacc00a930f1"
+    },
+    {
+      "file": "through_event_05335.root",
+      "entries": 917,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "c2d410be4e881a23574f1872cc54e6a0a1d63319c06bf5814d633bc458b02dfc"
+    },
+    {
+      "file": "through_event_05372.root",
+      "entries": 1756,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "85538bb9a28df7747fee647f4ab1910ebcdf07896c569e6afc4c65bf84cf9b21"
+    },
+    {
+      "file": "through_event_05394.root",
+      "entries": 792,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "f572cf66cc62787a1d1a252954cc2ad62a0451eda90497a570b1b971ca30e60a"
+    },
+    {
+      "file": "through_event_05428.root",
+      "entries": 2086,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "e0449f227d6c708a008cc6f6f5dac2e9daf6c88675cc0736e32225f157d0ce75"
+    },
+    {
+      "file": "through_event_05434-05438.root",
+      "entries": 716,
+      "all_branches_equal_by_event_id": true,
+      "branches": [
+        "dut_position_back_x",
+        "dut_position_back_y",
+        "dut_position_front_x",
+        "dut_position_front_y",
+        "evt",
+        "extrapolated_back_x",
+        "extrapolated_back_y",
+        "extrapolated_front_x",
+        "extrapolated_front_y",
+        "n_hit_ch_back",
+        "n_hit_ch_front",
+        "slope_x",
+        "slope_y",
+        "strip_position_back_x",
+        "strip_position_back_y",
+        "strip_position_front_x",
+        "strip_position_front_y",
+        "total_charge_back",
+        "total_charge_front"
+      ],
+      "alignment_snapshot": {
+        "version": "JPS2026",
+        "unit": "mm",
+        "operation": "subtract offset; strip offsets apply to back layers only",
+        "strip": {
+          "x": -1.07,
+          "y": -1.92
+        },
+        "dut_front": {
+          "x": -1.69,
+          "y": -2.66
+        },
+        "dut_back": {
+          "x": -1.7,
+          "y": -2.74
+        },
+        "z": {
+          "frontstrip_x": -22,
+          "frontstrip_y": 2,
+          "backstrip_x": 353,
+          "backstrip_y": 377,
+          "dut_front": 468.5,
+          "dut_back": 488
+        }
+      },
+      "output_sha256": "03be7aaea93b481e7de88d0991248097cf23837caa031590a9576a4ff7da9049"
+    }
+  ],
+  "original_files_unchanged": {
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05088.root": "809dae42d9396bafc62180aeee5a9f5f81274b8a5c942bd9fdfb93a31be42d9c",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05115.root": "ce96c99082aae802042168f8ceea86aee76d31d1af784cc28ff9227565f49b77",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05141.root": "f153457656e49c1a4274c27e8957ac467fccdffc4cc270957bc36c95246df657",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05158.root": "e9cd4e4c7bbc4ea1022528288486fb74c037d397c155871347b1907dceaa320d",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05174-05187.root": "90f54cc080036c4fbfbf5de44da655a5f60c0d8b0287c3ebf592376c656a9f7e",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05174.root": "cb1b16209076b024d4412eb99781854ad9c1fef0c97e063abf0055813dff6dbb",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05193.root": "8a63d5afed80b89753a2128eb2c16d23ab592cbb9bb43edc33d95a9fba1ce0f6",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05218.root": "3d697c76b45472dbd196467230f821074757431f5dc412e88c0091d2e5384be6",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05254.root": "6e4cf0b979e5032d0ad2b04e93b7066d2b6a43eeff4f30638b2c368e520593fd",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05265.root": "e5e0a05c51291fdfaa1a8e82f23da3ca6eae712d9baaecbf0c2141a06c939fa5",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05298.root": "b7faa03d785e5b0c64ef098e47e3442846d0ca23d61a192c248ec19545891e70",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05335.root": "a63199510da515f448201e2170b7d0f9c5465d53163744fda4d04e79f64e325d",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05372.root": "6eb748c168d44c48cf1f5fbcb60947cbd3045d85d9ad77fd8784b00105fadda0",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05394.root": "fdc3b85122a3ff31ad577aa0c9e4ba8f234d2423dc83f79be7af9a2345274e80",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05428.root": "3dc91ed9a7b4b1654486b6f443743b9beca567f7a8f1cda9b26e899ccf536825",
+    "data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut/hit_05434-05438.root": "56d235fcb44dd3529c163915dee33d8d267612df57c9efb882fd5a12c52514b3",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05088.root": "5b76b88bca24c6d402fe87287da5c74146bc3a85b4d8573d3f6c0edbc77d6012",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05115.root": "e579bac74504371fb4ad62b122a1dd405972b83cffa88ccff20eebfd4dc04ee6",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05141.root": "8f49d09a9ef12f18bd2e35bcc7e961bba5f2ff452dd15db65a67663957017eaf",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05158.root": "e93fcf8e468c22eaca8ff0b54774f88c1e621ac80d30c8260f107d8349612995",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05174-05187.root": "7b3258b4724033de26285778049a74f0c38eb28aeb234a35acd7437f4f79eaa4",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05174.root": "8873b1c93e6bf0a4976ede12986b6d000021012dbe3706606f607598cccc66ca",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05193.root": "1c64a564465a9f8bd3c498991c67f15373fd915893b71656159988ef89eb960b",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05218.root": "dcb3b6425e4f514834744b7e4117c321be781bc8d3d77ebee297c4ba0bbc5850",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05254.root": "02ad620b0ce1f8d242439ee3af93cee4de3811947ee8ca97849f9112daf7e0fd",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05265.root": "3914d9ad1ea507390e8c567b30595935dc59b851b1a38d5294397fa38dcb9b79",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05298.root": "3e38c201dd27f931187918f7b04c5eb4504fea1a995dccdd2bd56d794da7c445",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05335.root": "0cbb6c1df8669dea3d91e746dbd8d091cf6489fe4483505d3ed870eeacdb88e0",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05372.root": "e7b0d94e83b00c7b3148b719111340b2396a36f650bd854065c6be6990534f60",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05394.root": "e8b8c003e49424c863ebfbd7d4e432cb506bec7eb67f6d81957ae1c0308e258d",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05428.root": "400a8b392d9500b60802167081b458e043494331cbab0144d27cafdc36550853",
+    "data/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/through_event_05434-05438.root": "5f228cbcf445378024e4a78ee3449e2565860918fc7f794308e13229e9feaa94",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/correlation_summary.root": "221b8d3ca6aaea05404f5670c721a4465787befcba6e3fc2fa98e6568954a629",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/difference_extrapolated_track_dut_position.png": "d85b8b3605610abe9d5b9df5545bceb88a8ba6a143b047bb72bda92f0ea4b4fb",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/difference_histograms.png": "768a90f7265c77eed10a6f9efa931bbfbbe98724f90e3c325437084a894cbd7e",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/difference_histograms_limit.png": "fda9fa00cf681c16d8c0c4517d347b8493748824b91f0564766d416a6c1f7dd3",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/difference_nleading1.png": "5dc34e48841168358f4757e04092e6948197dcb767d907ac3b3f597420f18749",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/difference_nleading_ge2.png": "bab1a1f8ada3fc9544229e874769111fdc5cd1134484014de74cb420da27a09a",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/dut_extrapolated_track_correlation.png": "aac0f6962ecbeaad1924a2a4d3f205211b612af8326416145685900ae68dd44d",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/extrapolated_track_hitmap.png": "7835ef000049a414a2d0d149229027c8f9fc81db4ce15f5d1e05f45a6b5b6327",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/fit_results.txt": "1c9b1a27c7e737b37f3fb5de58460a0f63471016fcda0801fd2972bd345ed575",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/fit_results_limit.txt": "2f3bee1673b0125772ad27843993746677620cfe1cd642f28a4656e5811cf520",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/hitmap_per_event.root": "ba3c5c8922fcb7adb83a51e47400a340677f38879bc07e5c51bb823fbaee2862",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/n_leading_ch.png": "435c35a4ca92cfc316778bc9e475073933999ad1a84ad3f17c5facb4024c3721",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/slide_difference_histograms_single_gaussian.png": "68ced96e69cfcbedf8ab33a00a8d4d7f3abb32211bfdcb703813c88bbc946bdf",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/slide_fit_results_single_gaussian.txt": "c453cc61272b5972e01cf389ac6d28aedcbe21ef3acdf9646f10243fa56e54b1",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/strip_correlation.png": "ac28668406ae51051f6b7d4579ff18ab444013bba3a2d9b12839064097301bc9",
+    "result/run_05265/through_event/correct_threshold/CorrectThresTracker-CorrectThresDut/NewAlignmentStrip-Shower2HitNewAlignment/strip_dut_hitmap.png": "562adb4f39fad5d434c97a3d2b91382db8f7fa9c2ca420645c26eebcfe123d01"
+  },
+  "overwrite_refused": true
+}

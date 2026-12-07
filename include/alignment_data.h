@@ -44,4 +44,18 @@ struct NewAlignmentDutData{
     double back_y = -2.74;
 };
 
+// Frozen constants reproducing the JPS 2026 difference evaluation.
+// A different calibration must receive a new type and condition name.
+struct Jps2026AlignmentStripData{
+    double x = -1.07;
+    double y = -1.92;
+};
+
+struct Jps2026AlignmentDutData{
+    double front_x = -1.69;
+    double front_y = -2.66;
+    double back_x = -1.70;
+    double back_y = -2.74;
+};
+
 #endif // ALIGNMENT_DATA
