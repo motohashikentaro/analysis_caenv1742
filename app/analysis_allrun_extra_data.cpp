@@ -30,11 +30,13 @@ namespace fs = std::filesystem;
 namespace {
 
 // ヒストグラム・フィットの共通設定
-constexpr int kHistogramBins = 32;
+int kHistogramBins = 120;
 constexpr double kHistogramMin = -3.0;
 constexpr double kHistogramMax = 3.0;
 
-constexpr double kFitHalfWidth = 1.5;
+double kFitHalfWidth = 0.5;
+bool single_input = false;
+std::string condition_identity;
 constexpr double kInitialSigma = 0.5;
 constexpr double kSigmaMin = 0.01;
 
@@ -216,19 +218,43 @@ bool AnalyzeFile(
         throw std::runtime_error("Input tree is null");
     }
 
-    const int run = ParseRunNumber(td.run_number_);
-
-    const auto metadata_it = metadata.find(run);
-
-    if (metadata_it == metadata.end()) {
-        std::cerr
-            << "[Skip] Metadata not found: Run "
-            << run << " (" << input_path << ")\n";
-
+    const std::string identity = td.feature_condition_ + "/" + td.HitCondition() + "/" + td.ReconstructionCondition();
+    if(identity != condition_identity) throw std::runtime_error("Mixed reconstruction conditions");
+    RunMetadata meta{};
+    int run = 0;
+    if(td.run_number_.find_first_not_of("0123456789") == std::string::npos){
+        run = ParseRunNumber(td.run_number_);
+        const auto it = metadata.find(run);
+        if(it == metadata.end()){
+            std::cerr << "[Skip] Metadata not found: " << td.run_number_ << '\n';
+            return false;
+        }
+        meta = it->second;
+    }else if(single_input && td.run_number_ == "05434-05438"){
+        meta = metadata.at(5434);
+        for(int r = 5435; r <= 5438; ++r){
+            const auto& m = metadata.at(r);
+            if(m.energy != meta.energy || m.nw != meta.nw || m.position != meta.position)
+                throw std::runtime_error("Inconsistent reference run metadata");
+        }
+        run = 5434;
+    }else{
+        std::cerr << "[Skip] Combined run: " << td.run_number_ << '\n';
         return false;
     }
-
-    const RunMetadata& meta = metadata_it->second;
+    if(!single_input && meta.nw == 0){
+        std::cerr << "[Skip] Single reference: " << td.run_number_ << '\n';
+        return false;
+    }
+    const auto run_output = single_input ? output_dir : output_dir / "runs" / ("run_" + td.run_number_);
+    fs::create_directories(run_output);
+    std::ostringstream fit_text;
+    fit_text << std::setprecision(17) << "Run_number = " << td.run_number_
+        << "\nFeature_condition = " << td.feature_condition_
+        << "\nHit_condition = " << td.HitCondition()
+        << "\nStrip_condition = " << td.strip_reconstruction_condition_
+        << "\nPixel_condition = " << td.pixel_reconstruction_condition_
+        << "\nHistogram_bins = " << kHistogramBins << "\nFit_half_width_mm = " << kFitHalfWidth << "\n\n";
 
     const std::array<std::string, 2> axes{"x", "y"};
     const std::array<std::string, 2> sides{"front", "back"};
@@ -249,7 +275,7 @@ bool AnalyzeFile(
 
     // 1ファイル分の結果を、解析完了後にまとめて書く。
     std::ostringstream rows;
-    rows << std::setprecision(12);
+    rows << std::setprecision(17);
 
     std::size_t index = 0;
 
@@ -338,10 +364,18 @@ bool AnalyzeFile(
             bool fit_valid = false;
 
             if (hist.Integral(1, hist.GetNbinsX()) > 0.0) {
-                peak_position =
-                    hist.GetBinCenter(hist.GetMaximumBin());
+                // Sum three adjacent bins to locate the core peak without fitting the tails.
+                int mode = 1;
+                double maximum = -1.0;
+                for(int b = 1; b <= hist.GetNbinsX(); ++b){
+                    double content = 0.0;
+                    for(int j = std::max(1, b - 1); j <= std::min(hist.GetNbinsX(), b + 1); ++j)
+                        content += hist.GetBinContent(j);
+                    if(content > maximum){ maximum = content; mode = b; }
+                }
+                peak_position = hist.GetBinCenter(mode);
 
-                // 全Run・全方向で最大ビン中心±1.5 mm。
+                // Core-only range, identical rule for single and shower.
                 fit_min = peak_position - kFitHalfWidth;
                 fit_max = peak_position + kFitHalfWidth;
 
@@ -421,7 +455,7 @@ bool AnalyzeFile(
 
             latex.DrawLatex(
                 0.15, 0.84,
-                Form("Run %d", run)
+                Form("Run %s", td.run_number_.c_str())
             );
 
             latex.DrawLatex(
@@ -467,7 +501,7 @@ bool AnalyzeFile(
             }
 
             rows
-                << run << ','
+                << td.run_number_ << ','
                 << meta.energy << ','
                 << meta.nw << ','
                 << meta.position << ','
@@ -493,19 +527,26 @@ bool AnalyzeFile(
                 << fit_status << ','
                 << (fit_valid ? 1 : 0) << ','
                 << covariance_status << ','
+                << kHistogramBins << ',' << kFitHalfWidth << ','
+                << ((sigma >= sigma_max * 0.9999 || sigma <= kSigmaMin * 1.0001) ? 1 : 0) << ','
                 << CsvQuote(input_path.string())
                 << '\n';
 
+            fit_text << "[" << side << "_" << axis << "]\n"
+                << "Mean_single = " << mean << " +/- " << mean_error << " mm\n"
+                << "Sigma_single = " << sigma << " +/- " << sigma_error << " mm\n"
+                << "Fit_status = " << fit_status << "\nFit_valid = " << (fit_valid ? "true" : "false")
+                << "\nCovMatrix_status = " << covariance_status
+                << "\nFit_min_mm = " << fit_min << "\nFit_max_mm = " << fit_max << "\n\n";
             ++index;
         }
     }
 
-    const fs::path image_path =
-        output_dir / (
-            "run_" + std::to_string(run)
-            + "_" + tag
-            + "_single_gaussian.png"
-        );
+    const fs::path image_path = run_output / "difference.png";
+    std::ofstream text_output(run_output / "fit_results.txt");
+    text_output << fit_text.str();
+    text_output.close();
+    if(!text_output) throw std::runtime_error("Cannot write fit text");
 
     canvas->SaveAs(image_path.string().c_str());
     canvas->Clear();
@@ -559,10 +600,10 @@ fs::path FindProjectDirectory()
 
 int main(int argc, char* argv[])
 {
-    if (argc != 2) {
+    if (argc < 2) {
         std::cerr
             << "Usage: " << argv[0]
-            << " input_directory\n"
+            << " input.root_or_directory [output_directory] [--fit-half-width mm] [--bins N]\n"
             << "Relative input paths are resolved "
             << "from the project root.\n";
 
@@ -585,27 +626,26 @@ int main(int argc, char* argv[])
         const fs::path metadata_path =
             project_dir / "data" / "run_metadata.csv";
 
-        const fs::path output_dir =
-            project_dir / "result" / "etc";
-
-        if (!fs::is_directory(input_dir)) {
-            throw std::runtime_error(
-                "Not a directory: " + input_dir.string()
-            );
+        fs::path output_argument;
+        for(int i = 2; i < argc; ++i){
+            const std::string arg = argv[i];
+            if(arg == "--fit-half-width" && i + 1 < argc) kFitHalfWidth = std::stod(argv[++i]);
+            else if(arg == "--bins" && i + 1 < argc) kHistogramBins = std::stoi(argv[++i]);
+            else if(arg.rfind("--", 0) == 0 || !output_argument.empty()) throw std::runtime_error("Unknown/duplicate argument: " + arg);
+            else output_argument = arg;
         }
-
-        const auto metadata =
-            ReadMetadata(metadata_path);
-
+        if(!std::isfinite(kFitHalfWidth) || kFitHalfWidth <= 0 || kFitHalfWidth > 1.5
+           || kHistogramBins < 32 || kHistogramBins > 1200
+           || 2 * kFitHalfWidth / ((kHistogramMax - kHistogramMin) / kHistogramBins) < 5)
+            throw std::runtime_error("Invalid fit range/binning; require at least five bins in the fit window");
+        const auto metadata = ReadMetadata(metadata_path);
         std::vector<fs::path> input_files;
-
-        // 指定した解析条件ディレクトリの直下だけを読む。
-        for (const auto& entry : fs::directory_iterator(input_dir)) {
-            if (entry.is_regular_file()
-                && entry.path().extension() == ".root") {
-                input_files.push_back(entry.path());
-            }
-        }
+        single_input = fs::is_regular_file(input_dir);
+        if(single_input) input_files.push_back(input_dir);
+        else if(fs::is_directory(input_dir)){
+            for(const auto& entry: fs::directory_iterator(input_dir))
+                if(entry.is_regular_file() && entry.path().extension() == ".root") input_files.push_back(entry.path());
+        }else throw std::runtime_error("Input not found: " + input_dir.string());
 
         std::sort(
             input_files.begin(),
@@ -618,6 +658,21 @@ int main(int argc, char* argv[])
                 + input_dir.string()
             );
         }
+
+        ThroughEventReader context_reader(input_files.front().c_str());
+        const auto& context = context_reader.GetThroughEventData();
+        condition_identity = context.feature_condition_ + "/" + context.HitCondition() + "/" + context.ReconstructionCondition();
+        std::ostringstream half_width;
+        half_width << kFitHalfWidth;
+        auto half_tag = half_width.str();
+        std::replace(half_tag.begin(), half_tag.end(), '.', 'p');
+        const std::string fit_key = "core_h" + half_tag + "_b" + std::to_string(kHistogramBins);
+        const fs::path default_dir = single_input
+            ? PlotSupporter(context).MakeSaveDir() / "difference" / fit_key
+            : project_dir / "result/all_runs/through_event" / condition_identity / "position_resolution/difference" / fit_key;
+        const fs::path output_dir = output_argument.empty() ? default_dir
+            : (output_argument.is_absolute() ? output_argument : project_dir / output_argument);
+        if(fs::exists(output_dir / "fit_results.csv")) throw std::runtime_error("Output already exists: " + output_dir.string());
 
         fs::create_directories(output_dir);
 
@@ -644,8 +699,13 @@ int main(int argc, char* argv[])
             << "sigma_mm,sigma_err_mm,"
             << "chi2,ndf,chi2_ndf,"
             << "fit_status,fit_valid,cov_matrix_status,"
-            << "input_file\n";
+            << "histogram_bins,fit_half_width_mm,fit_at_limit,input_file\n";
 
+        std::ofstream settings(output_dir / "fit_settings.txt");
+        settings << "histogram_bins=" << kHistogramBins << "\nfit_half_width_mm=" << kFitHalfWidth
+                 << "\npeak=maximum sum of three adjacent bins\ncondition=" << condition_identity << "\n";
+        settings.close();
+        if(!settings) throw std::runtime_error("Cannot record fit settings");
         gROOT->SetBatch(true);
         gStyle->SetOptStat(0);
         gStyle->SetOptFit(0);

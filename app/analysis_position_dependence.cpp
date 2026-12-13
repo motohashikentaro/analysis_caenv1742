@@ -1,3 +1,5 @@
+#include "../include/position_resolution_reference.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -74,7 +76,7 @@ struct VarianceAccumulator {
 };
 
 // 全エネルギー・全positionで共通に使用する基準。
-const std::array<Direction, 4> kDirections{{
+std::array<Direction, 4> kDirections{{
     {"front", "x", {0.385919, 0.030263}},
     {"back",  "x", {0.354746, 0.025924}},
     {"front", "y", {0.375240, 0.029639}},
@@ -578,26 +580,20 @@ void DrawEnergy(
 
 int main(int argc, char* argv[])
 {
-    if (argc < 2 || argc > 3) {
+    if (argc < 2 || argc > 5) {
         std::cerr
             << "Usage: " << argv[0]
-            << " fit_results.csv [output_directory]\n";
+            << " fit_results.csv [output_directory] [--reference-fit single_fit.txt]\n";
 
         return 1;
     }
 
     try {
-        const fs::path input_path = argv[1];
-
-        // 出力先省略時は入力CSVと同じディレクトリ。
-        const fs::path output_dir =
-            argc == 3
-                ? fs::path(argv[2])
-                : (
-                    input_path.has_parent_path()
-                        ? input_path.parent_path()
-                        : fs::path(".")
-                );
+        const auto options = ParseResolutionAnalysisOptions(argc, argv, "position");
+        const fs::path input_path = options.input;
+        const fs::path output_dir = options.output;
+        LoadPositionResolutionReference(options.reference_fit, kDirections);
+        if(!options.reference_fit.empty()) std::cout << std::setprecision(17);
 
         auto points = ReadPoints(input_path);
 
@@ -606,6 +602,7 @@ int main(int argc, char* argv[])
         }
 
         fs::create_directories(output_dir);
+        SavePositionResolutionReference(options, kDirections);
 
         gROOT->SetBatch(true);
         gStyle->SetOptStat(0);

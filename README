@@ -23,3 +23,6 @@ hit file
 channel_map: channel map & digitizer ch → sensor ch
 selection_conditions: hit selection condition
 plot_supporter: plot support
+
+Position reconstruction / shower resolution
+実行・出力構造・サーバー用コマンド: docs/position_analysis.md

@@ -1,6 +1,9 @@
-CXX = crg++
+CXX = g++
+.DEFAULT_GOAL := all
 
-CXXFLAGS = 
+ROOT_CFLAGS = $(shell root-config --cflags)
+ROOT_LIBS = $(shell root-config --libs)
+CXXFLAGS = $(ROOT_CFLAGS)
 
 SRC = \
 	src/plot_supporter.cpp \
@@ -78,6 +81,10 @@ APPS = \
 	   analysis_tungsten_dependence \
 	   analysis_position_dependence
 
+POSITION_APPS = feature_extractor hit_extractor through_event_extractor_jps2026 analysis_input_info analysis_allrun_extra_data analysis_for_meeting_dif analysis_for_meeting_sigma analysis_energy_dependence analysis_tungsten_dependence analysis_position_dependence
+
+position-analysis: dirs $(addprefix $(BIN_DIR)/,$(POSITION_APPS))
+
 TARGETS = $(addprefix $(BIN_DIR)/,$(APPS))
 
 all: dirs \
@@ -92,10 +99,20 @@ $(BUILD_DIR)/%.o: src/%.cpp
 $(BUILD_DIR)/reconstruction_conditions.o: include/reconstruction_conditions.h include/alignment_data.h
 
 $(BIN_DIR)/%: app/%.cpp $(OBJ)
-	$(CXX) $(CXXFLAGS) $^ -o $@
+	$(CXX) $(CXXFLAGS) $(filter %.cpp %.o,$^) $(ROOT_LIBS) -o $@
+
+$(BIN_DIR)/analysis_for_meeting_dif: | $(BIN_DIR)/analysis_allrun_extra_data
+
+$(addprefix $(BIN_DIR)/,analysis_energy_dependence analysis_tungsten_dependence analysis_position_dependence): include/position_resolution_reference.h
+
+$(BIN_DIR)/test_seed3x3: verification/seed3x3/test_condition.cpp $(BUILD_DIR)/reconstruction_conditions.o | dirs
+	$(CXX) $(CXXFLAGS) $^ $(ROOT_LIBS) -o $@
+
+test-seed3x3: $(BIN_DIR)/test_seed3x3
+	./$(BIN_DIR)/test_seed3x3
 
 clean:
 	rm -rf $(BUILD_DIR)
 	rm -f $(TARGETS)
 
-.PHONY: all clean dirs
+.PHONY: all clean dirs test-seed3x3 position-analysis

@@ -481,6 +481,58 @@ std::optional<ReconstructedPixelPosition> ReconstructionConditions::ShowerSeedIn
     return position;
 }
 
+std::optional<ReconstructedPixelPosition> ReconstructionConditions::Seed3x3ChargeJps2026AlignmentReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer){
+    if(hits.size() < 2) return std::nullopt;
+    if(layer != PixelLayer::Front && layer != PixelLayer::Back) return std::nullopt;
+    const int lgad = layer == PixelLayer::Front ? 0 : 1;
+
+    // Rank by charge, resolving ties by digitizer channel independently of input order.
+    std::array<bool, 16> seen{};
+    const PixelHit* leading = nullptr;
+    for(const auto& hit: hits){
+        const int ch = PixelPosition2Digi(lgad, hit.position);
+        if(ch < 0 || !std::isfinite(hit.charge) || hit.charge < 0.0) return std::nullopt;
+        const int local_ch = Digi2PixelCh(ch);
+        if(seen[local_ch]) return std::nullopt;
+        seen[local_ch] = true;
+        if(!leading || hit.charge > leading->charge
+           || (hit.charge == leading->charge && ch < PixelPosition2Digi(lgad, leading->position))){
+            leading = &hit;
+        }
+    }
+
+    double total_charge = 0.0;
+    double weighted_x = 0.0;
+    double weighted_y = 0.0;
+    int n_hit_region = 0;
+    for(const auto& hit: hits){
+        if(std::abs(hit.position.x - leading->position.x) > 1
+           || std::abs(hit.position.y - leading->position.y) > 1) continue;
+        ++n_hit_region;
+        total_charge += hit.charge;
+        weighted_x += hit.position.x * hit.charge;
+        weighted_y += hit.position.y * hit.charge;
+    }
+    // Missing/edge channels are not padded or vetoed. Use all selected hits in the 3x3 region.
+    if(n_hit_region < 2 || !std::isfinite(total_charge) || total_charge <= 0.0) return std::nullopt;
+    if(!std::isfinite(weighted_x) || !std::isfinite(weighted_y)) return std::nullopt;
+    auto position = CorrectPixelPosition({weighted_x / total_charge, weighted_y / total_charge});
+    const Jps2026AlignmentDutData ad;
+    if(layer == PixelLayer::Front){
+        position.x -= ad.front_x;
+        position.y -= ad.front_y;
+    }else{
+        position.x -= ad.back_x;
+        position.y -= ad.back_y;
+    }
+    return position;
+}
+
+const ReconstructionConditions::PixelReconstructionCondition ReconstructionConditions::Seed3x3ChargeJps2026Alignment{
+    "Seed3x3ChargeJps2026Alignment",
+    Seed3x3ChargeJps2026AlignmentReconstructionCondition
+};
+
 std::optional<ReconstructedPixelPosition> ReconstructionConditions::ShowerLineReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer){
     if(hits.empty()) return std::nullopt;
 

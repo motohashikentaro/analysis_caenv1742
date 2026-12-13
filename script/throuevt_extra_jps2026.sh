@@ -2,7 +2,7 @@
 set -euo pipefail
 
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-input_dir="${1:-$project_dir/data/hit/correct_threshold/CorrectThresTracker-CorrectThresDut}"
+input_dir="${1:-$project_dir/data/hit/correct_charge/CorrectThresTracker-CorrectThresDut}"
 input_dir="$(cd -- "$input_dir" && pwd)"
 shopt -s nullglob
 files=("$input_dir"/hit_*.root)

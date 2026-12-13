@@ -17,12 +17,20 @@
 namespace fs = std::filesystem;
 
 int main(int argc, char* argv[]){
-    if(argc != 2 || std::string(argv[1]) == "--help"){
-        std::cerr << "Usage: " << argv[0] << " hit_file.root\n"
+    if((argc != 2 && argc != 4) || std::string(argv[1]) == "--help"){
+        std::cerr << "Usage: " << argv[0] << " hit_file.root [--pixel-condition Seed3x3ChargeJps2026Alignment]\n"
                   << "Run inside the project. Existing output files are never overwritten.\n";
         return argc == 2 ? 0 : 1;
     }
     try{
+        const auto* pixel_condition = &ReconstructionConditions::Shower2HitJps2026Alignment;
+        if(argc == 4){
+            if(std::string(argv[2]) != "--pixel-condition"
+               || std::string(argv[3]) != "Seed3x3ChargeJps2026Alignment"){
+                throw std::runtime_error("Unknown pixel condition or option");
+            }
+            pixel_condition = &ReconstructionConditions::Seed3x3ChargeJps2026Alignment;
+        }
         const fs::path input = fs::canonical(argv[1]);
         fs::path project = fs::current_path();
         while(!fs::is_regular_file(project / "include/reconstruction_conditions.h")){
@@ -41,7 +49,12 @@ int main(int argc, char* argv[]){
         HitReader reader(input.c_str());
         const auto& data = reader.GetHitData();
         const auto& strip = ReconstructionConditions::Jps2026AlignmentStrip;
-        const auto& pixel = ReconstructionConditions::Shower2HitJps2026Alignment;
+        const auto& pixel = *pixel_condition;
+        if(pixel_condition == &ReconstructionConditions::Seed3x3ChargeJps2026Alignment
+           && (data.feature_condition_ != "correct_charge"
+               || data.tracker_condition_ != "CorrectThresTracker" || data.dut_condition_ != "CorrectThresDut")){
+            throw std::runtime_error("Seed3x3 requires correct_charge/CorrectThresTracker-CorrectThresDut hits");
+        }
         const fs::path output = project / "data/through_event" / data.feature_condition_
             / (data.tracker_condition_ + "-" + data.dut_condition_)
             / (std::string(strip.name) + "-" + pixel.name)
@@ -72,6 +85,15 @@ int main(int argc, char* argv[]){
         TNamed source("source_hit_file", input.c_str());
         if(version.Write() <= 0 || constants.Write() <= 0 || source.Write() <= 0){
             throw std::runtime_error("Cannot write alignment metadata");
+        }
+        if(pixel_condition == &ReconstructionConditions::Seed3x3ChargeJps2026Alignment){
+            TNamed definition("pixel_reconstruction_definition",
+                "{\"leading\":\"maximum charge; ties: smaller digitizer channel\","
+                "\"region\":\"abs(dx)<=1 and abs(dy)<=1 in pixel indices\","
+                "\"weight\":\"charge\",\"minimum_region_hits\":2,\"missing\":\"no padding or veto\","
+                "\"gain_correction\":false,\"invalid_input\":\"reject nonfinite/negative charge, invalid/duplicate pixel\","
+                "\"counts_and_total_charge\":\"all selected layer hits, not region hits\"}");
+            if(definition.Write() <= 0) throw std::runtime_error("Cannot record pixel definition");
         }
         file.Close();
         std::cout << "Created: " << output << '\n';

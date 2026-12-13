@@ -65,6 +65,7 @@ class ReconstructionConditions{
         static std::optional<ReconstructedPixelPosition> Shower2HitEvtReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
         static std::optional<ReconstructedPixelPosition> ShowerSeedReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
         static std::optional<ReconstructedPixelPosition> ShowerSeedIncludeDeadchReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
+        static std::optional<ReconstructedPixelPosition> Seed3x3ChargeJps2026AlignmentReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
         static std::optional<ReconstructedPixelPosition> ShowerLineReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
         static std::optional<ReconstructedPixelPosition> Shower2HitIncludeStripAlignmentReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
         static std::optional<ReconstructedPixelPosition> Shower2HitNewAlignmentReconstructionCondition(const std::vector<PixelHit>& hits, PixelLayer layer);
@@ -86,6 +87,7 @@ class ReconstructionConditions{
         static const PixelReconstructionCondition Shower2HitEvt;
         static const PixelReconstructionCondition ShowerSeed;
         static const PixelReconstructionCondition ShowerSeedIncludeDeadch;
+        static const PixelReconstructionCondition Seed3x3ChargeJps2026Alignment;
         static const PixelReconstructionCondition ShowerLine;
         static const PixelReconstructionCondition Shower2HitIncludeStripAlignment;
         static const PixelReconstructionCondition Shower2HitNewAlignment;
