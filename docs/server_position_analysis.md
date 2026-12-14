@@ -47,6 +47,10 @@ make -j2 position-analysis
 C++17以降に対応したROOT・コンパイラ、GNU Make、Python 3.8以降を使用する。
 コンパイラを明示する必要がある環境では`make -j2 CXX="$(root-config --cxx)" position-analysis`を使う。
 実行ファイルはサーバーでビルドする。
+`position-analysis`は位置解析に必要なオブジェクトをリンクし、`nlohmann/json.hpp`の追加導入は不要。
+`src/correlation_analyzer.cpp`でそのheaderがないというエラーが出た場合は、
+修正済みMakefileをcommit/pushし、サーバーで`git pull --ff-only origin main`して同じmakeを再実行する。
+途中まで生成されたオブジェクトは再利用できるため、`make clean`は不要。
 
 サーバーの従来Run表に独自の追記がある場合は、初回に以下で比較する。
 異なる条件があれば、正しい値を確認してGit管理の`config/run_metadata.csv`へ反映してから解析する。
@@ -199,4 +203,6 @@ python3 verification/seed3x3/test_resolution_reference.py
 12 fitは独立再計算と一致した。外部raw入力は1イベント×64波形の模擬入力で確認した。
 Git管理用Run表への切替後も、Python/C++の`config/`優先、C++の`config/`単独配置と旧`data/`配置への互換性を確認した。
 実データ2 Runと基準Runで再利用照合・12 fit・3依存性描画まで再実行して成功した。
+he06でのJSON header不足への修正後は、そのheaderを読み込むと必ずエラーにする環境で
+対象11 appを新規ビルドし、Seed3x3条件・サーバー手順・3依存性の基準値検証を実行して成功した。
 サーバー接続・GitHubへのpush・全Runの本番実行は行っていない。

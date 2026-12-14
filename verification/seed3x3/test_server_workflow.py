@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from unittest import mock
@@ -93,7 +94,17 @@ def main():
 
         metadata.unlink()
         assert metadata_path(project) == data / 'run_metadata.csv'
-    print('Server workflow: Git-managed metadata, legacy fallback, missing runs/positions, raw fallback, ROOT-free dry run and strict coverage passed')
+        # Inspect a fresh build without requiring ROOT or installed JSON headers.
+        build_args = ['make', '--no-print-directory', '-Bn', 'ROOT_CFLAGS=', 'ROOT_LIBS=',
+                      'BIN_DIR=' + str(root / 'bin'), 'BUILD_DIR=' + str(root / 'build')]
+        plan = subprocess.check_output(build_args + ['position-analysis'], cwd=PROJECT, text=True)
+        assert 'correlation_analyzer.cpp' not in plan and 'correlation_analyzer.o' not in plan
+        assert 'app/through_event_extractor_jps2026.cpp' in plan
+        assert 'app/analysis_position_dependence.cpp' in plan
+        # Summary applications retain their own full dependency set.
+        summary = subprocess.check_output(build_args + [str(root / 'bin/correlation_summary')], cwd=PROJECT, text=True)
+        assert 'src/correlation_analyzer.cpp' in summary
+    print('Server workflow: metadata, input coverage and ROOT-free dry run passed; position build excludes correlation/JSON dependencies')
 
 
 if __name__ == '__main__':

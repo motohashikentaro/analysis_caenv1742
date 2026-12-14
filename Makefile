@@ -82,8 +82,12 @@ APPS = \
 	   analysis_position_dependence
 
 POSITION_APPS = rootfile_merger feature_extractor hit_extractor through_event_extractor_jps2026 analysis_input_info analysis_allrun_extra_data analysis_for_meeting_dif analysis_for_meeting_sigma analysis_energy_dependence analysis_tungsten_dependence analysis_position_dependence
+POSITION_TARGETS = $(addprefix $(BIN_DIR)/,$(POSITION_APPS))
+# Position reconstruction and fits do not use the summary analyzers. In particular,
+# correlation_analyzer requires nlohmann/json.hpp, which is unrelated to this pipeline.
+POSITION_OBJ = $(filter-out $(addprefix $(BUILD_DIR)/,rootfile_analyzer.o feature_analyzer.o hit_analyzer.o correlation_analyzer.o),$(OBJ))
 
-position-analysis: dirs $(addprefix $(BIN_DIR)/,$(POSITION_APPS))
+position-analysis: dirs $(POSITION_TARGETS)
 
 TARGETS = $(addprefix $(BIN_DIR)/,$(APPS))
 
@@ -101,6 +105,9 @@ $(BUILD_DIR)/%.o: src/%.cpp
 $(BUILD_DIR)/reconstruction_conditions.o: include/reconstruction_conditions.h include/alignment_data.h
 
 $(BIN_DIR)/%: app/%.cpp $(OBJ) | dirs
+	$(CXX) $(CXXFLAGS) -MMD -MP -MF $(BUILD_DIR)/$*.app.d $(filter %.cpp %.o,$^) $(ROOT_LIBS) -o $@
+
+$(POSITION_TARGETS): $(BIN_DIR)/%: app/%.cpp $(POSITION_OBJ) | dirs
 	$(CXX) $(CXXFLAGS) -MMD -MP -MF $(BUILD_DIR)/$*.app.d $(filter %.cpp %.o,$^) $(ROOT_LIBS) -o $@
 
 -include $(wildcard $(BUILD_DIR)/*.d)
