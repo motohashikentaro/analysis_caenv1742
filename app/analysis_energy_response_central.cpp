@@ -35,12 +35,14 @@
 #include <TROOT.h>
 #include <TStyle.h>
 #include <TTree.h>
+#include "../include/energy_response_plot_options.h"
 
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
 namespace {
 
+energy_response::PlotOptions plot_options;
 constexpr int kBins = 80;
 constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
 const std::array<std::string, 3> kChannels = {"front", "back", "sum"};
@@ -733,8 +735,25 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
             if(first->GetN() || second->GetN()){
                 if(y_max == y_min){y_min -= 1.0; y_max += 1.0;}
                 const double margin = 0.15 * (y_max - y_min);
-                auto* frame = canvas.cd(channel + 1)->DrawFrame(groups.front()->setting.energy - 0.2, y_min < 0.0 ? y_min - margin : 0.0,
-                    groups.back()->setting.energy + 0.2, y_max + margin);
+                double frame_min = y_min < 0.0 ? y_min - margin : 0.0;
+                double frame_max = y_max + margin;
+                if(kind == 0 && plot_options.response_y_max){
+                    frame_min = 0.0;
+                    frame_max = (*plot_options.response_y_max)[channel];
+                    double required_max = y_max;
+                    double required_min = y_min;
+                    if(fit.valid){
+                        for(double energy : {groups.front()->setting.energy, groups.back()->setting.energy}){
+                            const double prediction = fit.slope * energy + fit.intercept;
+                            required_max = std::max(required_max, prediction);
+                            required_min = std::min(required_min, prediction);
+                        }
+                    }
+                    if(required_min < frame_min || required_max > frame_max)
+                        throw std::runtime_error("Requested response axis would hide data, SEM or fit: " + tag + "/" + kChannels[channel]);
+                }
+                auto* frame = canvas.cd(channel + 1)->DrawFrame(groups.front()->setting.energy - 0.2, frame_min,
+                    groups.back()->setting.energy + 0.2, frame_max);
                 frame->SetTitle(first->GetTitle());
                 frame->GetXaxis()->SetTitle("Beam energy [GeV]");
                 frame->GetYaxis()->SetTitle(y_titles[kind].c_str());
@@ -778,6 +797,8 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
         auto description = Description(titles[kind], "入射エネルギー [GeV]", y_titles[kind], "graph",
             "同一保存条件・W枚数・入射位置・エネルギーの全イベントを集計し、エネルギーごとに1点。イベント単位のFillではない。",
             "中央領域の採用イベントを同条件Run間で合算。位置以外の追加品質条件・最低件数カットなし。");
+        if(kind == 0 && plot_options.response_y_max)
+            description["response_y_max_front_back_sum"] = *plot_options.response_y_max;
         description["family_id"] = tag;
         description["condition_id"] = groups.front()->condition;
         description["nw"] = groups.front()->setting.nw;
@@ -812,21 +833,22 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
 int main(int argc, char* argv[])
 {
     if(argc == 2 && std::string(argv[1]) == "--help"){
-        std::cout << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv]\n"
+        std::cout << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv] [--response-y-max FRONT BACK SUM]\n"
                   << "Reads JPS2026 direct .root children; all four DUT-centered extrapolated coordinates must lie in [-1,1] mm. Output must be new or empty.\n";
         return 0;
     }
-    if(argc < 3 || argc > 4){
-        std::cerr << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv]\n";
+    if(argc < 3){
+        std::cerr << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv] [--response-y-max FRONT BACK SUM]\n";
         return 1;
     }
     try{
+        plot_options = energy_response::ReadPlotOptions(argc, argv);
         const fs::path input = fs::absolute(argv[1]);
         const fs::path output = fs::absolute(argv[2]);
         if(fs::exists(output) && (!fs::is_directory(output) || !fs::is_empty(output))){
             throw std::runtime_error("Output is not empty; choose a new directory: " + output.string());
         }
-        const fs::path metadata_path = argc == 4 ? fs::canonical(argv[3]) : FindMetadata(input);
+        const fs::path metadata_path = plot_options.metadata ? fs::canonical(*plot_options.metadata) : FindMetadata(input);
         const auto settings = ReadMetadata(metadata_path);
         std::vector<fs::path> files;
         if(fs::is_directory(input)){
@@ -887,6 +909,8 @@ int main(int argc, char* argv[])
                 {"quantiles", "linear interpolation at (N-1)*p; p=0.16,0.50,0.84"},
                 {"pooling", "pool all events with identical saved conditions, W count, position and energy"} }}
         };
+        if(plot_options.response_y_max)
+            conditions["response_y_max_front_back_sum"] = *plot_options.response_y_max;
         for(int i = 0; i < argc; ++i) conditions["command"].push_back(argv[i]);
         auto selection_summary = OpenText(output / "selection_summary.csv");
         selection_summary << "run_number,input_entries,selected_entries,rejected_by_position,selected_fraction,input_file\n";

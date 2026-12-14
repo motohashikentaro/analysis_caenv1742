@@ -28,3 +28,8 @@ Position reconstruction / shower resolution
 実行・出力構造・サーバー用コマンド: docs/position_analysis.md
 GitHub同期・新condition ROOT生成・不足Run確認: docs/server_position_analysis.md
 位置解析のRun表（Git管理）: config/run_metadata.csv
+
+Energy response on server (prepared correct_charge ROOT; W/energy overlays):
+  docs/server_energy_response.md
+  make -j2 energy-response
+  bash tools/plot_energy_response_overlays.sh INPUT_RESULT NEW_OUTPUT

@@ -29,6 +29,21 @@ c++ -O2 -Wall -Wextra app/analysis_energy_resolution.cpp \
 外部の入力・メタデータを使う場合は第3引数でCSVを明示する。`--help` も使用可能。
 出力先は新規または空のディレクトリを指定する。
 
+### 電荷応答の縦軸を指定する
+
+両方の解析入口で `--response-y-max FRONT BACK SUM` を使用できる。
+`response.png` / PDF / ROOT canvas のFront・Back・和の縦軸を、0から指定上限へ固定する。
+例：`--response-y-max 1000 5000 6000`。未指定なら従来の自動範囲。
+他の図・イベント選別・統計・fitには適用しない。
+非有限値・0以下の上限、平均±SEM・中央値・fitが範囲外になる指定はエラーとする。
+指定値は `conditions.json` と当該図の説明JSONにも保存する。
+
+2026-12-14のHEMTG比較用再解析は `result/energy_response/shared_axes_20261214/`。
+同じJPS2026 through-eventのW=2、position=-1の6 Runを両解析へ入力した。
+`inclusive/` と `central/` の対応する3パネルを同じ縦軸に揃えている。
+旧保存結果のW=2の統計18行・fit3行・応答点18行は両解析とも数値一致した。
+ROOT canvasの実際の軸範囲と不正指定の拒否も確認し、`validation.json`へ記録した。
+
 ## 入力と母集団
 
 - 既存の `total_charge_front/back`、`n_hit_ch_front/back` を読み、全エントリを使用する。
@@ -59,6 +74,28 @@ c++ -O2 -Wall -Wextra app/analysis_energy_resolution.cpp \
 `response/<family_id>/` にはエネルギー別の規格化分布、平均・中央値の応答、エネルギーあたりの応答、直線性の残差、
 chargeの相対幅、一次較正を仮定した相対幅を保存。すべてPNGとPDFで出力する。
 保存条件IDとfamily IDの対応は `conditions.json` を参照する。
+
+## 複数のW枚数の平均応答を重ねる
+
+保存済みの`condition_summary.csv`・`response_fits.csv`・`conditions.json`から、
+W総枚数別の平均応答と一次式のフィットを重ねて描ける。
+PyROOTが使えるPython環境で実行する。through_eventの再解析は不要。
+
+```bash
+python tools/plot_energy_response_w_overlay.py \
+    result/energy_response/20261207_central_pm1_allruns \
+    result/energy_response/20261207_central_pm1_allruns/response_w_overlay
+```
+
+Front・Back・単純和の3パネルに、保存済みの算術平均±SEMと各W枚数の線形フィットQ=aE+bを描く。
+色とマーカーはW総枚数。凡例は各DUT手前の枚数（和はFront/Back両方）を示す。フィット係数・重み付け・成立状況は`response_fits.csv`をそのまま引き継ぎ、
+各系列の測定エネルギー範囲に線を描く。測定点を結ぶ線は描かない。
+保存条件ID・入射位置が違うものは別の図にする。中央領域版・無カット版の両方の集計に使用可能。
+W枚数を絞る場合は`--nw 2 4 6`などを追加する。省略時は存在する全枚数を使用する。
+出力先は新規または空のディレクトリを指定する。
+PNG・PDF・ROOT canvasと、描画に使った集計行`plotted_points.csv`・フィット行`plotted_fits.csv`、
+条件付きの説明を保存する。
+入力の集計値とイベント選別は変更しない。
 
 ## 数値定義
 
@@ -94,3 +131,12 @@ python verification/energy_response/check_energy_response.py bin/analysis_energy
 
 一時ROOTを使い、既知の平均・幅・分位点、イベント合算、条件と位置の分離、結合Runの扱い、
 0・負のcharge、直線較正、N=1、入力エラー、全図と説明・ROOT canvasの対応を確認する。
+
+## サーバー・2種類の重ね描き
+
+新conditionの全330 RunのROOTはサーバーで作成済み。
+JSONのcurl導入、`make energy-response`、ROOT再利用、W別・エネルギー別の
+重ね描きの手順は [server_energy_response.md](../../docs/server_energy_response.md) を参照。
+新しい入口は `tools/plot_energy_response_overlays.py`（既定で両方）と
+he06用 `tools/plot_energy_response_overlays.sh`。
+`--statistic median` も選択可能。領域比較は追加しない。

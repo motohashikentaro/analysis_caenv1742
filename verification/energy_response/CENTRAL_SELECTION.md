@@ -40,6 +40,10 @@ crg++ -O2 -Wall -Wextra app/analysis_energy_response_central.cpp -o bin/analysis
 出力先は新規または空のディレクトリ。既存結果は上書きしない。
 `crg++` がなければ `c++ ... $(root-config --cflags --libs)` でビルドする。
 
+電荷応答を無カット版と同じ縦軸にする場合は、両方に
+`--response-y-max FRONT BACK SUM` を指定する。
+範囲指定・出力への記録・検証は[無カット版の説明](README.md#電荷応答の縦軸を指定する)を参照。
+
 ## 出力
 
 図・統計量・フィットの定義は[無カット版](README.md)と同じで、採用イベントだけで再計算する。
@@ -49,6 +53,10 @@ crg++ -O2 -Wall -Wextra app/analysis_energy_response_central.cpp -o bin/analysis
 `conditions.json` と全図の説明にも、座標変換、4座標のAND条件、境界の扱い、保存補正値を記録する。
 `PLOTS.md`、`plot_descriptions.json`、ROOT、各CSVも同時出力する。
 結合Runは選別後の分布と統計量のみとし、エネルギー応答曲線には重複計上しない。
+
+W枚数をまたいで平均だけを重ねる場合は、保存済み集計に
+[`tools/plot_energy_response_w_overlay.py`](README.md#複数のw枚数の平均応答を重ねる)を使用できる。
+中央領域の再選別・全Runの再解析は不要。
 
 ## 数値検証
 

@@ -89,6 +89,13 @@ POSITION_OBJ = $(filter-out $(addprefix $(BUILD_DIR)/,rootfile_analyzer.o featur
 
 position-analysis: dirs $(POSITION_TARGETS)
 
+# Standalone response programs do not link the waveform/position pipeline.
+ENERGY_RESPONSE_TARGETS = $(addprefix $(BIN_DIR)/,analysis_energy_resolution analysis_energy_response_central)
+energy-response: dirs $(ENERGY_RESPONSE_TARGETS)
+
+$(ENERGY_RESPONSE_TARGETS): $(BIN_DIR)/%: app/%.cpp include/energy_response_plot_options.h | dirs
+	$(CXX) $(CPPFLAGS) -Iexternal $(CXXFLAGS) -O2 -Wall -Wextra -MMD -MP -MF $(BUILD_DIR)/$*.app.d $< $(ROOT_LIBS) -o $@
+
 TARGETS = $(addprefix $(BIN_DIR)/,$(APPS))
 
 all: dirs \
@@ -126,4 +133,4 @@ clean:
 	rm -rf $(BUILD_DIR)
 	rm -f $(TARGETS)
 
-.PHONY: all clean dirs test-seed3x3 position-analysis
+.PHONY: all clean dirs test-seed3x3 position-analysis energy-response
