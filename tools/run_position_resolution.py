@@ -11,10 +11,76 @@ import math
 from pathlib import Path
 import re
 import subprocess
+import sys
 
-from position_analysis_paths import FEATURE, HIT, STRIP, SHOWER, SINGLE, aggregate_base, run_base, fit_key
+from position_analysis_paths import FEATURE, HIT, STRIP, SHOWER, SINGLE, aggregate_base, run_base, fit_key, metadata_path
 
 PROJECT = Path(__file__).resolve().parents[1]
+
+
+def read_metadata(path):
+    """Validate the numerical run table before generating any data."""
+    metadata = {}
+    with Path(path).open() as stream:
+        for row in csv.DictReader(stream):
+            run = int(row['run_number'])
+            if run in metadata:
+                raise RuntimeError('Duplicate run in metadata: ' + str(run))
+            if run < 0 or int(row['nw']) < 0 or not all(math.isfinite(float(row[k])) for k in ['energy', 'position']):
+                raise RuntimeError('Invalid metadata: ' + str(row))
+            metadata[run] = row
+    if not metadata:
+        raise RuntimeError('Empty run metadata')
+    return metadata
+
+
+def input_inventory(project, metadata, reference_run, reference_condition, runs=None,
+                    extract_missing=False, raw_dir=None):
+    """File availability only: usable without ROOT, with every missing run visible."""
+    project = Path(project)
+    raw_dir = Path(raw_dir) if raw_dir is not None else project / 'data/root'
+    feature_dir = project / 'data/feature' / FEATURE
+    def record(run, pixel, row=None):
+        feature = feature_dir / ('feature_' + run + '.root')
+        raw = raw_dir / ('run_' + run + '.root')
+        hit = project / 'data/hit' / FEATURE / HIT / ('hit_' + run + '.root')
+        root = project / 'data/through_event' / FEATURE / HIT / (STRIP + '-' + pixel) / ('through_event_' + run + '.root')
+        return dict(run=run, energy_GeV=float(row['energy']) if row else None,
+                    nw=int(row['nw']) if row else None, position=float(row['position']) if row else None,
+                    feature=str(feature), feature_exists=feature.is_file(),
+                    raw=str(raw), raw_exists=raw.is_file(), hit=str(hit), hit_exists=hit.is_file(),
+                    root=str(root), root_exists=root.is_file(),
+                    state='feature_available' if feature.is_file() else
+                          'extract_feature' if extract_missing and raw.is_file() else 'missing_feature')
+    showers = [record(f'{number:05d}', SHOWER, row) for number, row in sorted(metadata.items())
+               if int(row['nw']) > 0 and (runs is None or f'{number:05d}' in runs)]
+    excluded = []
+    for feature in sorted(feature_dir.glob('feature_*.root')):
+        run = feature.stem[8:]
+        reason = ('combined run or missing metadata' if not run.isdecimal() or int(run) not in metadata else
+                  'single reference' if int(metadata[int(run)]['nw']) <= 0 else
+                  'not requested' if runs is not None and run not in runs else None)
+        if reason:
+            excluded.append(dict(file=str(feature), reason=reason))
+    available = [r for r in showers if r['state'] != 'missing_feature']
+    missing = [r for r in showers if r['state'] == 'missing_feature']
+    return dict(reference=record(reference_run, reference_condition), showers=showers, excluded=excluded,
+                summary=dict(registered_shower_runs=sum(int(r['nw']) > 0 for r in metadata.values()),
+                             requested_shower_runs=len(showers), available_shower_runs=len(available),
+                             missing_shower_runs=len(missing),
+                             available_positions=sorted({r['position'] for r in available})),
+                availability_only=True)
+
+
+def print_inventory(inventory):
+    summary = inventory['summary']
+    print('Registered W>0 runs: {registered_shower_runs}; requested: {requested_shower_runs}; '
+          'available: {available_shower_runs}; missing features: {missing_shower_runs}'.format(**summary), flush=True)
+    print('Available positions:', summary['available_positions'], flush=True)
+    print('Reference:', inventory['reference']['run'], inventory['reference']['state'], flush=True)
+    missing = [r['run'] for r in inventory['showers'] if r['state'] == 'missing_feature']
+    if missing:
+        print('Missing feature runs:', ' '.join(missing), flush=True)
 
 
 def sha(path):
@@ -130,6 +196,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reuse-existing', action='store_true', help='Reuse ROOTs after metadata checks; fits require matching manifests')
     parser.add_argument('--extract-missing-features', action='store_true', help='Generate missing correct_charge feature from data/root; never overwrite')
+    parser.add_argument('--raw-dir', type=Path, help='Raw waveform directory on the server (default: project/data/root)')
+    parser.add_argument('--dry-run', action='store_true', help='Report input coverage without ROOT, binaries or data/result changes')
+    parser.add_argument('--inventory-json', type=Path, help='Write the availability report, including missing runs and positions')
+    parser.add_argument('--require-all-runs', action='store_true', help='Stop before processing if any requested metadata run lacks feature/raw input')
+    parser.add_argument('--roots-only', action='store_true', help='Generate/check hit and new-condition through-event ROOTs; skip fits and plots')
     parser.add_argument('--reference-run', default='05434-05438')
     parser.add_argument('--reference-condition', choices=[SINGLE, SHOWER], default=SINGLE)
     parser.add_argument('--fit-half-width', type=float, default=0.5)
@@ -137,8 +208,52 @@ def main():
     parser.add_argument('--label', default='', help='Optional new output revision, e.g. review2')
     parser.add_argument('--runs', nargs='+', help='Optional subset of shower run numbers; default: all registered W>0 features')
     args = parser.parse_args()
+    if not re.fullmatch(r'\d+(?:-\d+)?', args.reference_run):
+        parser.error('Invalid reference run')
+    args.reference_run = '-'.join(f'{int(r):05d}' for r in args.reference_run.split('-'))
+    if args.runs:
+        if any(not r.isdecimal() for r in args.runs):
+            parser.error('--runs accepts single run numbers only')
+        args.runs = sorted({f'{int(r):05d}' for r in args.runs})
     if args.label and not re.fullmatch(r'[A-Za-z0-9_]+', args.label):
         parser.error('Label must contain only letters, digits and underscores')
+    if (not math.isfinite(args.fit_half_width) or not 0 < args.fit_half_width <= 1.5
+            or not 32 <= args.bins <= 1200 or 2 * args.fit_half_width / (6 / args.bins) < 5):
+        parser.error('Invalid fit range/binning; require at least five bins in the fit window')
+    metadata_file = metadata_path(PROJECT)
+    metadata = read_metadata(metadata_file)
+    print('Run metadata:', metadata_file, flush=True)
+    if args.runs and any(int(r) not in metadata or int(metadata[int(r)]['nw']) <= 0 for r in args.runs):
+        parser.error('--runs must be registered W>0 runs')
+    raw_dir = (args.raw_dir or PROJECT / 'data/root').resolve()
+    inventory = input_inventory(PROJECT, metadata, args.reference_run, args.reference_condition,
+                                args.runs, args.extract_missing_features, raw_dir)
+    print_inventory(inventory)
+    if args.inventory_json:
+        save_json(args.inventory_json, inventory)
+    if args.require_all_runs and inventory['summary']['missing_shower_runs']:
+        raise RuntimeError('Requested runs are missing feature inputs; see inventory. '
+                           'Use --extract-missing-features if raw waveform ROOTs are available.')
+    if args.require_all_runs and inventory['reference']['state'] == 'missing_feature':
+        raise RuntimeError('Missing reference feature: ' + inventory['reference']['feature'])
+    if args.dry_run:
+        print('Availability only; ROOT metadata and cached data will be checked during execution.')
+        return
+    if inventory['reference']['state'] == 'missing_feature':
+        raise RuntimeError('Missing reference feature: ' + inventory['reference']['feature'] +
+                           '; provide its correct_charge feature or merged raw waveform ROOT')
+    selected = [r['run'] for r in inventory['showers'] if r['state'] != 'missing_feature']
+    excluded = inventory['excluded']
+    if not selected or (args.runs and set(selected) != set(args.runs)):
+        raise RuntimeError('No shower features or missing requested run(s); see inventory')
+    required = ['hit_extractor', 'through_event_extractor_jps2026', 'analysis_input_info']
+    if args.extract_missing_features:
+        required.append('feature_extractor')
+    if not args.roots_only:
+        required += ['analysis_allrun_extra_data'] + ['analysis_' + k + '_dependence' for k in ['energy', 'tungsten', 'position']]
+    missing_binaries = [name for name in required if not (PROJECT / 'bin' / name).is_file()]
+    if missing_binaries:
+        raise RuntimeError('Build with make -j2 position-analysis; missing binaries: ' + ', '.join(missing_binaries))
     key = fit_key(args.fit_half_width, args.bins, args.label)
     base = aggregate_base(PROJECT)
     fit_dir = base / 'difference' / key
@@ -146,11 +261,14 @@ def main():
     result.mkdir(parents=True, exist_ok=True)
     logs = result / 'logs'
     logs.mkdir(exist_ok=True)
-    metadata_file = PROJECT / 'data/run_metadata.csv'
-    metadata = {int(r['run_number']): r for r in csv.DictReader(metadata_file.open())}
     def execute(name, command, cwd=PROJECT):
-        with (logs / (name + '.log')).open('w') as log:
-            subprocess.run(list(map(str, command)), cwd=cwd, stdout=log, stderr=subprocess.STDOUT, check=True)
+        log_path = logs / (name + '.log')
+        print('Running:', name, '(log:', str(log_path) + ')', flush=True)
+        with log_path.open('w') as log:
+            try:
+                subprocess.run(list(map(str, command)), cwd=cwd, stdout=log, stderr=subprocess.STDOUT, check=True)
+            except subprocess.CalledProcessError as error:
+                raise RuntimeError('Command failed; see ' + str(log_path)) from error
     def info(path):
         r = subprocess.run([str(PROJECT / 'bin/analysis_input_info'), str(path)], text=True, capture_output=True, check=True)
         return json.loads(r.stdout)
@@ -163,25 +281,9 @@ def main():
     def feature_path(run):
         return PROJECT / 'data/feature' / FEATURE / ('feature_' + run + '.root')
     if args.extract_missing_features:
-        for raw in sorted((PROJECT / 'data/root').glob('run_*.root')):
-            run = raw.stem[4:]
-            if (run == args.reference_run or (run.isdecimal() and int(run) in metadata)) and not feature_path(run).exists():
-                execute('feature_' + run, [PROJECT / 'bin/feature_extractor', raw], PROJECT / 'bin')
-    if not feature_path(args.reference_run).exists():
-        raise RuntimeError('Missing reference feature: ' + str(feature_path(args.reference_run)))
-    selected, excluded = [], []
-    for f in sorted((PROJECT / 'data/feature' / FEATURE).glob('feature_*.root')):
-        run = f.stem[8:]
-        if not run.isdecimal() or int(run) not in metadata:
-            excluded.append(dict(file=str(f), reason='combined run or missing metadata'))
-        elif int(metadata[int(run)]['nw']) <= 0:
-            excluded.append(dict(file=str(f), reason='single reference'))
-        elif args.runs and run not in args.runs:
-            excluded.append(dict(file=str(f), reason='not requested'))
-        else:
-            selected.append(run)
-    if not selected or (args.runs and set(selected) != set(args.runs)):
-        raise RuntimeError('No shower features or missing requested run(s)')
+        for run in [args.reference_run] + selected:
+            if not feature_path(run).exists():
+                execute('feature_' + run, [PROJECT / 'bin/feature_extractor', raw_dir / ('run_' + run + '.root')], PROJECT / 'bin')
     def prepare(run, pixel):
         feature = feature_path(run)
         require_metadata(feature, dict(run_number=run, feature_condition=FEATURE))
@@ -217,6 +319,10 @@ def main():
     for run in selected:
         showers.append(prepare(run, SHOWER))
         print('ROOT ready:', run, flush=True)
+    if args.roots_only:
+        save_json(result / 'roots.json', dict(reference=reference, showers=showers, inventory=inventory))
+        print('ROOT preparation finished:', result / 'roots.json', flush=True)
+        return
     def fitted(source, output, roots):
         signature = dict(inputs={str(x): sha(x) for x in roots}, metadata_sha256=sha(metadata_file),
                          half_width=args.fit_half_width, bins=args.bins,
@@ -266,6 +372,7 @@ def main():
     save_json(result / 'analysis.json', dict(feature_condition=FEATURE, hit_condition=HIT, strip=STRIP,
         shower_condition=SHOWER, reference_condition=args.reference_condition, reference=reference,
         reference_fit=str(ref_file), reference_fit_sha256=sha(ref_file), showers=showers, excluded=excluded,
+        input_inventory=inventory, run_metadata=str(metadata_file), run_metadata_sha256=sha(metadata_file),
         fit_half_width_mm=args.fit_half_width, histogram_bins=args.bins,
         fit_peak_rule='maximum sum of three adjacent bins',
         fit_at_limit=[r for r in rows if r['fit_at_limit'] == '1'],
@@ -278,4 +385,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (RuntimeError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        print('Error:', error, file=sys.stderr)
+        sys.exit(1)

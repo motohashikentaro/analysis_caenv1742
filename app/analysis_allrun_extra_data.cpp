@@ -563,6 +563,12 @@ bool AnalyzeFile(
     return true;
 }
 
+fs::path RunMetadataPath(const fs::path& project)
+{
+    const fs::path canonical = project / "config" / "run_metadata.csv";
+    return fs::is_regular_file(canonical) ? canonical : project / "data" / "run_metadata.csv";
+}
+
 fs::path FindProjectDirectory()
 {
     fs::path directory = fs::current_path();
@@ -571,10 +577,7 @@ fs::path FindProjectDirectory()
         const bool has_app =
             fs::is_directory(directory / "app");
 
-        const bool has_metadata =
-            fs::is_regular_file(
-                directory / "data" / "run_metadata.csv"
-            );
+        const bool has_metadata = fs::is_regular_file(RunMetadataPath(directory));
 
         if (has_app && has_metadata) {
             return directory;
@@ -592,7 +595,7 @@ fs::path FindProjectDirectory()
     throw std::runtime_error(
         "Project directory not found. "
         "Run inside the project containing "
-        "app/ and data/run_metadata.csv."
+        "app/ and config/run_metadata.csv (or legacy data/run_metadata.csv)."
     );
 }
 
@@ -623,8 +626,7 @@ int main(int argc, char* argv[])
                 ? input_argument
                 : project_dir / input_argument;
 
-        const fs::path metadata_path =
-            project_dir / "data" / "run_metadata.csv";
+        const fs::path metadata_path = RunMetadataPath(project_dir);
 
         fs::path output_argument;
         for(int i = 2; i < argc; ++i){

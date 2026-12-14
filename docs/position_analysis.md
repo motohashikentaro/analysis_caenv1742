@@ -2,30 +2,36 @@
 
 ## サーバーでの実行
 
+GitHubでの同期、新conditionのROOT生成、入力不足確認から全Run描画までの詳細は
+[サーバー実行手順](server_position_analysis.md)を参照。
+Run表は`config/run_metadata.csv`でGit管理し、位置解析のPython/C++はこの表を優先する。
+旧配置への互換性として、`config/`に表がなければ`data/run_metadata.csv`を使う。
+
 ROOTが使える環境を有効にして、サーバー上で以下を実行する。
 サーバーへのアクセス・転送・実行はユーザーが行う。
 
 ```bash
 cd ~/work/lgad/analysis_caenv1742
-git pull --ff-only
+git pull --ff-only origin main
 root-config --version
 make -j2 position-analysis
 
-# 既存の位置解析結果を共通の階層へ移動する。事前確認は --apply を付けずに実行。
-python3 tools/organize_position_results.py --apply
-
 # feature -> hit -> through-event ROOT -> single/shower fit -> 各種依存性
-python3 tools/run_position_resolution.py --reuse-existing
+python3 tools/run_position_resolution.py --reuse-existing --label server_full
 ```
 
 Pythonは標準ライブラリのみを使用し、PyROOT・NumPyは実行の必須条件ではない。
 Makefileは`root-config`からコンパイル・リンク設定を取得するため、`crg++`は不要。
 
 入力は`data/feature/correct_charge/feature_*.root`。
-`data/run_metadata.csv`に登録され、W>0の単独Runをすべて処理する。
+`config/run_metadata.csv`に登録され、入力が利用可能なW>0の単独Runを処理する。
 エネルギー・W枚数依存性は従来どおりposition=-1、位置依存性は全positionを使用する。
 サーバーに他のpositionのfeatureがあれば、自動的に解析へ入る。
 結合シャワーRunは単独Runとの重複を避けて除外し、未登録Run・除外理由は`analysis.json`へ記録する。
+`--dry-run`で不足Runを含む入力状況を確認できる。
+`--inventory-json report.json`で保存し、`--require-all-runs`で不足時に実行を停止できる。
+`--roots-only`はhit・through-event生成と検証までで止める。
+`--raw-dir /path/to/raw`でサーバーの生波形ディレクトリを指定できる。
 
 single基準の既定入力は`feature_05434-05438.root`。
 hit選別は`CorrectThresTracker-CorrectThresDut`、singleは`Seed3x3ChargeJps2026Alignment`、

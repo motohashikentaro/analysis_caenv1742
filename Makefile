@@ -81,7 +81,7 @@ APPS = \
 	   analysis_tungsten_dependence \
 	   analysis_position_dependence
 
-POSITION_APPS = feature_extractor hit_extractor through_event_extractor_jps2026 analysis_input_info analysis_allrun_extra_data analysis_for_meeting_dif analysis_for_meeting_sigma analysis_energy_dependence analysis_tungsten_dependence analysis_position_dependence
+POSITION_APPS = rootfile_merger feature_extractor hit_extractor through_event_extractor_jps2026 analysis_input_info analysis_allrun_extra_data analysis_for_meeting_dif analysis_for_meeting_sigma analysis_energy_dependence analysis_tungsten_dependence analysis_position_dependence
 
 position-analysis: dirs $(addprefix $(BIN_DIR)/,$(POSITION_APPS))
 
@@ -93,13 +93,17 @@ all: dirs \
 dirs:
 	mkdir -p $(DIRS)
 
+$(OBJ): Makefile | dirs
+
 $(BUILD_DIR)/%.o: src/%.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
 $(BUILD_DIR)/reconstruction_conditions.o: include/reconstruction_conditions.h include/alignment_data.h
 
-$(BIN_DIR)/%: app/%.cpp $(OBJ)
-	$(CXX) $(CXXFLAGS) $(filter %.cpp %.o,$^) $(ROOT_LIBS) -o $@
+$(BIN_DIR)/%: app/%.cpp $(OBJ) | dirs
+	$(CXX) $(CXXFLAGS) -MMD -MP -MF $(BUILD_DIR)/$*.app.d $(filter %.cpp %.o,$^) $(ROOT_LIBS) -o $@
+
+-include $(wildcard $(BUILD_DIR)/*.d)
 
 $(BIN_DIR)/analysis_for_meeting_dif: | $(BIN_DIR)/analysis_allrun_extra_data
 

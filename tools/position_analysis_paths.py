@@ -9,6 +9,13 @@ SHOWER = 'Shower2HitJps2026Alignment'
 SINGLE = 'Seed3x3ChargeJps2026Alignment'
 
 
+def metadata_path(project):
+    """Prefer the Git-managed run table; retain the historical data/ fallback."""
+    project = Path(project)
+    canonical = project / 'config/run_metadata.csv'
+    return canonical if canonical.is_file() else project / 'data/run_metadata.csv'
+
+
 def aggregate_base(project, feature=FEATURE, hit=HIT, reco=STRIP + '-' + SHOWER):
     return Path(project) / 'result/all_runs/through_event' / feature / hit / reco / 'position_resolution'
 

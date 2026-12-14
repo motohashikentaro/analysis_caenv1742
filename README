@@ -26,3 +26,5 @@ plot_supporter: plot support
 
 Position reconstruction / shower resolution
 実行・出力構造・サーバー用コマンド: docs/position_analysis.md
+GitHub同期・新condition ROOT生成・不足Run確認: docs/server_position_analysis.md
+位置解析のRun表（Git管理）: config/run_metadata.csv
