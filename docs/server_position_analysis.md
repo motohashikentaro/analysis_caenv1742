@@ -225,3 +225,15 @@ python3 tools/run_position_resolution.py --reuse-existing --runs 05265 --bins 60
 `position_resolution/difference/core_h0p5_b60_coarse60/runs/run_05265/difference.png`（シャワー）。
 元のROOTと120ビンの結果は維持する。比較にはfit_results.txt/csvのsigma、誤差、
 fit status、共分散、制約到達も確認し、ビン幅だけで改善と断定しない。
+
+## シャワーのみ全幅1.5 mmへ拡大
+
+`run_position_resolution.py`の既定はシャワー±0.75 mm、single±0.5 mm。
+60ビンを維持する。単体C++の共通既定は±0.5 mmのままで、Pythonが各範囲を渡す。
+既存ROOTから別labelで再解析する：
+
+```bash
+python3 tools/run_position_resolution.py --reuse-existing --runs 05265 --bins 60 --fit-half-width 0.75 --single-fit-half-width 0.5 --label shower15
+```
+
+singleの出力キーは`core_h0p5_b60_shower15`、シャワーは`core_h0p75_b60_shower15`。

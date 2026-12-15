@@ -203,7 +203,8 @@ def main():
     parser.add_argument('--roots-only', action='store_true', help='Generate/check hit and new-condition through-event ROOTs; skip fits and plots')
     parser.add_argument('--reference-run', default='05434-05438')
     parser.add_argument('--reference-condition', choices=[SINGLE, SHOWER], default=SINGLE)
-    parser.add_argument('--fit-half-width', type=float, default=0.5)
+    parser.add_argument('--fit-half-width', type=float, default=0.75, help='Shower fit half-width in mm (default: 0.75)')
+    parser.add_argument('--single-fit-half-width', type=float, default=0.5, help='Single reference fit half-width in mm (default: 0.5)')
     parser.add_argument('--bins', type=int, default=60, help='Difference histogram bins over [-3, 3] mm (default: 60, width 0.10 mm)')
     parser.add_argument('--label', default='', help='Optional new output revision, e.g. review2')
     parser.add_argument('--runs', nargs='+', help='Optional subset of shower run numbers; default: all registered W>0 features')
@@ -220,6 +221,9 @@ def main():
     if (not math.isfinite(args.fit_half_width) or not 0 < args.fit_half_width <= 1.5
             or not 32 <= args.bins <= 1200 or 2 * args.fit_half_width / (6 / args.bins) < 5):
         parser.error('Invalid fit range/binning; require at least five bins in the fit window')
+    if (not math.isfinite(args.single_fit_half_width) or not 0 < args.single_fit_half_width <= 1.5
+            or 2 * args.single_fit_half_width / (6 / args.bins) < 5):
+        parser.error('Invalid single fit half-width; require at least five bins in the fit window')
     metadata_file = metadata_path(PROJECT)
     metadata = read_metadata(metadata_file)
     print('Run metadata:', metadata_file, flush=True)
@@ -323,9 +327,9 @@ def main():
         save_json(result / 'roots.json', dict(reference=reference, showers=showers, inventory=inventory))
         print('ROOT preparation finished:', result / 'roots.json', flush=True)
         return
-    def fitted(source, output, roots):
+    def fitted(source, output, roots, half_width):
         signature = dict(inputs={str(x): sha(x) for x in roots}, metadata_sha256=sha(metadata_file),
-                         half_width=args.fit_half_width, bins=args.bins,
+                         half_width=half_width, bins=args.bins,
                          engine_sha256=sha(PROJECT / 'bin/analysis_allrun_extra_data'))
         manifest = output / 'complete.json'
         if (output / 'fit_results.csv').exists():
@@ -333,10 +337,11 @@ def main():
                 raise RuntimeError('Existing/unverified fit output; choose a new --label: ' + str(output))
             return
         execute('fit_' + ('single' if len(roots) == 1 and Path(source).is_file() else 'shower'),
-                [PROJECT / 'bin/analysis_allrun_extra_data', source, output, '--fit-half-width', args.fit_half_width, '--bins', args.bins])
+                [PROJECT / 'bin/analysis_allrun_extra_data', source, output, '--fit-half-width', half_width, '--bins', args.bins])
         save_complete(manifest, signature)
-    ref_dir = run_base(PROJECT, args.reference_run, args.reference_condition) / 'difference' / key
-    fitted(Path(reference['root']), ref_dir, [Path(reference['root'])])
+    ref_key = fit_key(args.single_fit_half_width, args.bins, args.label)
+    ref_dir = run_base(PROJECT, args.reference_run, args.reference_condition) / 'difference' / ref_key
+    fitted(Path(reference['root']), ref_dir, [Path(reference['root'])], args.single_fit_half_width)
     ref_file = ref_dir / 'fit_results.txt'
     references(ref_file)  # Stop before using a failed reference.
     inputs = fit_dir / '.inputs'
@@ -353,7 +358,7 @@ def main():
             link.symlink_to(source)
     if {x.name for x in inputs.iterdir()} != expected_links:
         raise RuntimeError('Input run selection changed; use a new --label')
-    fitted(inputs, fit_dir, [Path(x['root']) for x in showers])
+    fitted(inputs, fit_dir, [Path(x['root']) for x in showers], args.fit_half_width)
     fit_csv = fit_dir / 'fit_results.csv'
     for kind in ['energy', 'tungsten', 'position']:
         output = result / kind
@@ -373,7 +378,7 @@ def main():
         shower_condition=SHOWER, reference_condition=args.reference_condition, reference=reference,
         reference_fit=str(ref_file), reference_fit_sha256=sha(ref_file), showers=showers, excluded=excluded,
         input_inventory=inventory, run_metadata=str(metadata_file), run_metadata_sha256=sha(metadata_file),
-        fit_half_width_mm=args.fit_half_width, histogram_bins=args.bins,
+        fit_half_width_mm=args.fit_half_width, single_fit_half_width_mm=args.single_fit_half_width, histogram_bins=args.bins,
         fit_peak_rule='maximum sum of three adjacent bins',
         fit_at_limit=[r for r in rows if r['fit_at_limit'] == '1'],
         invalid_fits=[r for r in rows if r['fit_status'] != '0' or r['fit_valid'] != '1'],
