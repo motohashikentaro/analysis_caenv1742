@@ -388,7 +388,7 @@ std::pair<double, double> Range(const std::vector<const Event*>& events, std::si
     }
     if(events.empty()) return {0.0, 1.0};
     const double padding = high > low ? 0.02 * (high - low) : std::max(1.0, std::abs(low) * 0.02);
-    return {low - padding, high + padding};
+    return {(low - padding) * plot_options.ChargeScale(), (high + padding) * plot_options.ChargeScale()};
 }
 
 Json Description(const std::string& title, const std::string& x, const std::string& y,
@@ -396,7 +396,7 @@ Json Description(const std::string& title, const std::string& x, const std::stri
 {
     return {
         {"title", title}, {"x", x}, {"y", y}, {"operation", operation}, {"fill", values},
-        {"aggregation", aggregation}, {"color", "各padはfront / back / sum。色と凡例は系列を示す。"},
+        {"aggregation", aggregation}, {"color", "各padはfront / back。色と凡例は系列を示す。"},
         {"population", "入力through_eventに保存された全イベント。追加の品質カット・位置カット・閾値変更なし。"},
         {"notes", Json::array()}, {"sources", {"run_summary.csv", "condition_summary.csv", "analysis.root", "conditions.json"}}
     };
@@ -441,7 +441,7 @@ public:
         auto guide = OpenText(output_ / "PLOTS.md");
         guide << "# エネルギー応答解析の図\n\n"
               << "条件と入力一覧：[conditions.json](conditions.json)。追加の品質カットはありません。\n\n"
-              << "Qは保存済みの合計charge [a.u.]、sum = front + back（ゲイン補正なし）です。\n"
+              << "CSVのQは保存済み積分値 [ADC*sample]。図のみCへ換算しFront/Backを表示。W=0とsumは非表示。\n"
               << "stddev_populationは平均からの標準偏差（分母N）、sample_stddevは分母N−1、"
               << "rms_about_zeroはsqrt(mean(Q²))です。分布の標準偏差と原点からのRMSは異なります。\n"
               << "平均の誤差棒はsample_stddev/√N。中央値と幅には誤差棒を付けません。\n"
@@ -483,24 +483,25 @@ void EmptyMessage(const std::string& text)
 
 void DrawRun(Report& report, const Run& run)
 {
+    if(run.setting && run.setting->nw == 0) return;
     const std::string tag = run.condition + "_run_" + SafeName(run.number);
     const fs::path directory = fs::path("runs") / run.condition / ("run_" + SafeName(run.number));
     std::vector<const Event*> events;
     for(const auto& event : run.events) events.push_back(&event);
     std::array<std::unique_ptr<TH1D>, 3> histograms;
-    TCanvas distributions((tag + "_charge").c_str(), "Charge distributions", 1500, 500);
-    distributions.Divide(3, 1);
-    for(std::size_t channel = 0; channel < 3; ++channel){
+    TCanvas distributions((tag + "_charge").c_str(), "Charge distributions", 1200, 500);
+    distributions.Divide(2, 1);
+    for(std::size_t channel = 0; channel < 2; ++channel){
         const auto [low, high] = Range(events, channel);
         histograms[channel] = std::make_unique<TH1D>((tag + "_" + kChannels[channel]).c_str(),
-            ("Run " + run.number + " " + kChannels[channel] + ";Charge [a.u.];Events / bin").c_str(), kBins, low, high);
-        for(const auto& event : run.events) histograms[channel]->Fill(event.Charge(channel));
+            ("Run " + run.number + " " + kChannels[channel] + ";Charge [C];Events / bin").c_str(), kBins, low, high);
+        for(const auto& event : run.events) histograms[channel]->Fill(event.Charge(channel) * plot_options.ChargeScale());
         distributions.cd(channel + 1);
         histograms[channel]->SetLineColor(kBlue + 1);
         histograms[channel]->Draw("HIST");
     }
-    auto description = Description("Run " + run.number + " のcharge分布", "合計charge [a.u.]", "イベント数 / bin",
-        "event_histogram", "各イベントについてTH1.Fill(Q, 1)。front・back・単純和を別padに描く。",
+    auto description = Description("Run " + run.number + " のcharge分布", "合計charge [C]", "イベント数 / bin",
+        "event_histogram", "各イベントについてTH1.Fill(Q, 1)。front・backを別padに描く。",
         "生の件数。規格化なし。80等幅ビン。全値が収まる範囲をデータから決定。誤差棒なし。");
     description["input_files"] = {run.input.string()};
     description["condition_id"] = run.condition;
@@ -510,13 +511,13 @@ void DrawRun(Report& report, const Run& run)
     const auto [front_low, front_high] = Range(events, 0);
     const auto [back_low, back_high] = Range(events, 1);
     TH2D correlation((tag + "_front_back_hist").c_str(),
-        ("Run " + run.number + ";Front charge [a.u.];Back charge [a.u.]").c_str(),
+        ("Run " + run.number + ";Front charge [C];Back charge [C]").c_str(),
         kBins, front_low, front_high, kBins, back_low, back_high);
-    for(const auto& event : run.events) correlation.Fill(event.front, event.back);
+    for(const auto& event : run.events) correlation.Fill(event.front * plot_options.ChargeScale(), event.back * plot_options.ChargeScale());
     TCanvas canvas((tag + "_front_back").c_str(), "Front/back charge correlation", 800, 650);
     canvas.SetRightMargin(0.15);
     correlation.Draw("COLZ");
-    description = Description("Run " + run.number + " の前後charge相関", "front charge [a.u.]", "back charge [a.u.]",
+    description = Description("Run " + run.number + " の前後charge相関", "front charge [C]", "back charge [C]",
         "event_histogram", "各イベントについてTH2.Fill(Q_front, Q_back, 1)。", "ビンごとの生のイベント件数。規格化なし。空ビンは0。");
     description["color"] = "カラーバーは各ビンのイベント数。平均chargeではない。";
     description["input_files"] = {run.input.string()};
@@ -535,14 +536,14 @@ void DrawRun(Report& report, const Run& run)
         }
         const auto [low, high] = Range(events, channel);
         hit_histograms[channel] = std::make_unique<TH2D>((tag + "_nhit_" + kChannels[channel]).c_str(),
-            (kChannels[channel] + ";Hit channels;Charge [a.u.]").c_str(), n_max - n_min + 1, n_min - 0.5, n_max + 0.5, kBins, low, high);
+            (kChannels[channel] + ";Hit channels;Charge [C]").c_str(), n_max - n_min + 1, n_min - 0.5, n_max + 0.5, kBins, low, high);
         for(const auto& event : run.events){
-            hit_histograms[channel]->Fill(channel == 0 ? event.n_front : event.n_back, event.Charge(channel));
+            hit_histograms[channel]->Fill(channel == 0 ? event.n_front : event.n_back, event.Charge(channel) * plot_options.ChargeScale());
         }
         hits.cd(channel + 1)->SetRightMargin(0.15);
         hit_histograms[channel]->Draw("COLZ");
     }
-    description = Description("Run " + run.number + " のヒットch数とcharge", "保存済みn_hit_ch_front/back [ch]", "対応する合計charge [a.u.]",
+    description = Description("Run " + run.number + " のヒットch数とcharge", "保存済みn_hit_ch_front/back [ch]", "対応する合計charge [C]",
         "event_histogram", "各イベントについてTH2.Fill(n_hit_ch, Q, 1)。前後を別padに描く。", "生のイベント件数。規格化なし。ch数は整数ごとに1ビン。");
     description["color"] = "各ビンのイベント数。ヒット選別は保存済みの条件を引き継ぐ。";
     description["input_files"] = {run.input.string()};
@@ -552,16 +553,17 @@ void DrawRun(Report& report, const Run& run)
 
 void DrawOverlay(Report& report, const std::vector<const Group*>& groups, const fs::path& directory, const std::string& tag)
 {
+    if(groups.front()->setting.nw == 0) return;
     std::vector<std::unique_ptr<TH1D>> histograms;
     std::vector<std::unique_ptr<TLegend>> legends;
-    TCanvas canvas((tag + "_overlay").c_str(), "Energy distributions", 1500, 500);
-    canvas.Divide(3, 1);
+    TCanvas canvas((tag + "_overlay").c_str(), "Energy distributions", 1200, 500);
+    canvas.Divide(2, 1);
     const std::array<int, 8> colors = {kBlue + 1, kRed + 1, kGreen + 2, kMagenta + 1, kOrange + 7, kCyan + 2, kViolet, kBlack};
     const std::string label = " (W=" + std::to_string(groups.front()->setting.nw)
         + ", position=" + Number(groups.front()->setting.position) + ")";
     Json contributors = Json::array();
     for(const auto* group : groups) for(const auto* run : group->runs) contributors.push_back(run->input.string());
-    for(std::size_t channel = 0; channel < 3; ++channel){
+    for(std::size_t channel = 0; channel < 2; ++channel){
         canvas.cd(channel + 1);
         std::vector<const Event*> all_events;
         for(const auto* group : groups) all_events.insert(all_events.end(), group->events.begin(), group->events.end());
@@ -572,8 +574,8 @@ void DrawOverlay(Report& report, const std::vector<const Group*>& groups, const 
         std::vector<TH1D*> local;
         for(std::size_t i = 0; i < groups.size(); ++i){
             auto hist = std::make_unique<TH1D>((tag + "_" + kChannels[channel] + "_energy_" + std::to_string(i)).c_str(),
-                (kChannels[channel] + label + ";Charge [a.u.];Fraction / bin").c_str(), kBins, low, high);
-            for(const auto* event : groups[i]->events) hist->Fill(event->Charge(channel));
+                (kChannels[channel] + label + ";Charge [C];Fraction / bin").c_str(), kBins, low, high);
+            for(const auto* event : groups[i]->events) hist->Fill(event->Charge(channel) * plot_options.ChargeScale());
             hist->Scale(1.0 / groups[i]->events.size());
             hist->SetLineColor(colors[i % colors.size()]);
             hist->SetLineWidth(2);
@@ -590,7 +592,7 @@ void DrawOverlay(Report& report, const std::vector<const Group*>& groups, const 
         legend->Draw();
         legends.push_back(std::move(legend));
     }
-    auto description = Description("同じW枚数・入射位置でのエネルギー別charge分布", "charge [a.u.]", "イベント割合 / bin",
+    auto description = Description("同じW枚数・入射位置でのエネルギー別charge分布", "charge [C]", "イベント割合 / bin",
         "event_histogram", "各イベントのQを80等幅ビンにFillしてから、各エネルギーの全イベント数で割る。",
         "各エネルギーの全ビン和が1。ビン幅では割らないため確率密度ではない。同条件Runのイベントを合算。誤差棒なし。");
     description["input_files"] = contributors;
@@ -625,8 +627,10 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
         }
     }
 
+    if(groups.front()->setting.nw == 0) return;
+
     const std::array<std::string, 5> names = {"response", "linearity", "relative_charge_width", "calibrated_resolution", "response_per_energy"};
-    const std::array<std::string, 5> y_titles = {"Charge [a.u.]", "(Mean - fit) / fit [%]", "Relative charge width [%]", "Width / (|slope| E) [%]", "Charge / energy [a.u. / GeV]"};
+    const std::array<std::string, 5> y_titles = {"Charge [C]", "(Mean - fit) / fit [%]", "Relative charge width [%]", "Width / (|slope| E) [%]", "Charge / energy [C / GeV]"};
     const std::array<std::string, 5> titles = {"エネルギー応答（平均・中央値）", "一次式に対する応答の相対残差", "chargeの相対的な分布幅", "一次較正を仮定したエネルギーの相対幅", "入射エネルギーあたりのcharge応答"};
     const std::string label = " (W=" + std::to_string(groups.front()->setting.nw)
         + ", position=" + Number(groups.front()->setting.position) + ")";
@@ -634,9 +638,9 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
         std::vector<std::unique_ptr<TGraphErrors>> graphs;
         std::vector<std::unique_ptr<TF1>> lines;
         std::vector<std::unique_ptr<TLegend>> legends;
-        TCanvas canvas((tag + "_" + names[kind]).c_str(), names[kind].c_str(), 1500, 500);
-        canvas.Divide(3, 1);
-        for(std::size_t channel = 0; channel < 3; ++channel){
+        TCanvas canvas((tag + "_" + names[kind]).c_str(), names[kind].c_str(), 1200, 500);
+        canvas.Divide(2, 1);
+        for(std::size_t channel = 0; channel < 2; ++channel){
             auto* pad = canvas.cd(channel + 1);
             pad->SetLeftMargin(0.18);
             pad->SetRightMargin(0.05);
@@ -679,6 +683,11 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
                     other = stats.median / energy;
                     error = std::isfinite(stats.stderr) ? stats.stderr / energy : 0.0;
                 }
+                if(kind == 0 || kind == 4){
+                    y *= plot_options.ChargeScale();
+                    other *= plot_options.ChargeScale();
+                    error *= plot_options.ChargeScale();
+                }
                 if(std::isfinite(y)){
                     const int index = first->GetN();
                     first->SetPoint(index, energy, y);
@@ -698,7 +707,7 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
             if(first->GetN() || second->GetN()){
                 if(y_max == y_min){y_min -= 1.0; y_max += 1.0;}
                 const double margin = 0.15 * (y_max - y_min);
-                double frame_min = y_min < 0.0 ? y_min - margin : 0.0;
+                double frame_min = kind == 0 ? 0.0 : (y_min < 0.0 ? y_min - margin : 0.0);
                 double frame_max = y_max + margin;
                 if(kind == 0 && plot_options.response_y_max){
                     frame_min = 0.0;
@@ -707,7 +716,7 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
                     double required_min = y_min;
                     if(fit.valid){
                         for(double energy : {groups.front()->setting.energy, groups.back()->setting.energy}){
-                            const double prediction = fit.slope * energy + fit.intercept;
+                            const double prediction = (fit.slope * energy + fit.intercept) * plot_options.ChargeScale();
                             required_max = std::max(required_max, prediction);
                             required_min = std::min(required_min, prediction);
                         }
@@ -715,7 +724,7 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
                     if(required_min < frame_min || required_max > frame_max)
                         throw std::runtime_error("Requested response axis would hide data, SEM or fit: " + tag + "/" + kChannels[channel]);
                 }
-                auto* frame = canvas.cd(channel + 1)->DrawFrame(groups.front()->setting.energy - 0.2, frame_min,
+                auto* frame = canvas.cd(channel + 1)->DrawFrame(0.0, frame_min,
                     groups.back()->setting.energy + 0.2, frame_max);
                 frame->SetTitle(first->GetTitle());
                 frame->GetXaxis()->SetTitle("Beam energy [GeV]");
@@ -732,7 +741,7 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
                     if(kind == 0 && fit.valid){
                         auto line = std::make_unique<TF1>((tag + "_line_" + kChannels[channel]).c_str(), "[0]*x+[1]",
                             groups.front()->setting.energy, groups.back()->setting.energy);
-                        line->SetParameters(fit.slope, fit.intercept);
+                        line->SetParameters(fit.slope * plot_options.ChargeScale(), fit.intercept * plot_options.ChargeScale());
                         line->SetLineColor(kBlue + 1);
                         line->Draw("SAME");
                         legend->AddEntry(line.get(), "Mean: Q = a E + b", "l");
@@ -741,7 +750,7 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
                 }else if(kind == 1){
                     legend->AddEntry(first.get(), "Mean residual +/- SEM/|fit|", "pe");
                     auto line = std::make_unique<TF1>((tag + "_zero_" + kChannels[channel]).c_str(), "0",
-                        groups.front()->setting.energy - 0.2, groups.back()->setting.energy + 0.2);
+                        0.0, groups.back()->setting.energy + 0.2);
                     line->SetLineStyle(2);
                     line->Draw("SAME");
                     lines.push_back(std::move(line));
@@ -796,12 +805,12 @@ void DrawResponse(Report& report, const std::vector<const Group*>& groups, const
 int main(int argc, char* argv[])
 {
     if(argc == 2 && std::string(argv[1]) == "--help"){
-        std::cout << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv] [--response-y-max FRONT BACK SUM]\n"
+        std::cout << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv] [--response-y-max FRONT BACK SUM] [--full-scale-v V] [--sampling-rate-gsps GSPS] [--impedance-ohm OHM]\n"
                   << "Reads direct .root children, without additional event cuts. Output must be new or empty.\n";
         return 0;
     }
     if(argc < 3){
-        std::cerr << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv] [--response-y-max FRONT BACK SUM]\n";
+        std::cerr << "Usage: " << argv[0] << " input.root_or_directory output_directory [run_metadata.csv] [--response-y-max FRONT BACK SUM] [--full-scale-v V] [--sampling-rate-gsps GSPS] [--impedance-ohm OHM]\n";
         return 1;
     }
     try{
@@ -863,7 +872,12 @@ int main(int argc, char* argv[])
             {"analysis", "energy_response"}, {"input", input.string()}, {"metadata_file", metadata_path.string()},
             {"histogram_bins", kBins}, {"quality_cuts", Json::array()}, {"event_selection", "all stored through_event entries; no new cuts"},
             {"charge_definition", "saved total_charge_front/back; sum=front+back; no re-integration, gain correction or threshold changes"},
-            {"charge_unit", "a.u. (saved waveform integral)"}, {"condition_groups", conditions_by_id},
+            {"charge_unit", "ADC*sample (saved waveform integral)"},
+            { "plot_charge_unit", "C"}, {"coulomb_per_adc_sample", plot_options.ChargeScale()},
+            {"digitizer_full_scale_v", plot_options.full_scale_v},
+            {"digitizer_sampling_rate_gsps", plot_options.sampling_rate_gsps},
+            {"digitizer_impedance_ohm", plot_options.impedance_ohm},
+            {"plot_selection", "W=0 and sum hidden; W labels are total plate counts"}, {"condition_groups", conditions_by_id},
             {"input_files", Json::array()}, {"command", Json::array()},
             {"statistics", { {"stddev_population", "sqrt(sum((Q-mean)^2)/N)"},
                 {"sample_stddev", "sqrt(sum((Q-mean)^2)/(N-1)); undefined for N<2"},

@@ -127,6 +127,22 @@ def main():
             assert spec["x"] and spec["y"] and spec["fill"] and spec["population"]
             canvas = root.Get(spec["root_objects"][0])
             assert canvas, spec
+            if "nw" in spec:
+                assert spec["nw"] != 0
+            if spec["file"].endswith("/response.png"):
+                assert not canvas.GetPad(3)
+                for panel, channel in enumerate(("front", "back"), 1):
+                    pad = canvas.GetPad(panel)
+                    frame = pad.GetPrimitive("hframe")
+                    assert frame.GetXaxis().GetXmin() == 0.0 and frame.GetMinimum() == 0.0
+                    graph = next(obj for obj in pad.GetListOfPrimitives()
+                                 if obj.InheritsFrom("TGraphErrors") and obj.GetName().endswith("_first"))
+                    for i in range(graph.GetN()):
+                        row = next(r for r in grouped if r["condition_id"] == spec["condition_id"]
+                                   and int(r["nw"]) == spec["nw"] and float(r["position"]) == spec["position"]
+                                   and r["channel"] == channel and float(r["energy_GeV"]) == graph.GetPointX(i))
+                        expected = float(row["mean_charge"]) * 9.765625e-16
+                        assert math.isclose(graph.GetPointY(i), expected, rel_tol=1e-12, abs_tol=1e-30)
             for item in canvas.GetListOfPrimitives():
                 if item.InheritsFrom("TPad"):
                     frame = item.GetPrimitive("hframe")

@@ -54,9 +54,9 @@ he06のROOT設定を読み `/usr/bin/python3` を使用する。別環境では
 
 - `by_w/<condition>_position_<position>/response_mean.png`：横軸エネルギー、W別。
 - `by_energy/<condition>_position_<position>/response_mean.png`：横軸W総枚数、エネルギー別。
-- いずれもFront・Back・和の3パネル。PDF、ROOT canvas、描画点CSVと説明書も保存する。
+- いずれもFront・Backの2パネル（W=0とsumは非表示）。PDF、ROOT canvas、描画点CSVと説明書も保存する。
 - 平均±保存SEMが既定。N=1は誤差棒なし。`--statistic median` で中央値（誤差棒なし）。
-- W別凡例は各DUT手前の枚数。W=0では両面0、W>=2ではFront=W−1、Back=W。和は両方を表示する。
+- W別凡例は両面とも系全体のW総枚数。
 - 折れ線は描かない。平均の横軸エネルギー図だけ、保存済みの成立した直線fitを測定範囲内に描く。
 - `--mode w` / `--mode energy` で片方だけ、`--nw 2 4 6` でWを指定できる。
 - 旧 `plot_energy_response_w_overlay.py INPUT OUTPUT` は従来の保存先を維持し、既定はW別のみ。
@@ -81,3 +81,58 @@ python3 verification/energy_response/check_response_overlays.py result/energy_re
 2本のビルド、応答解析・中央選別の既存数値検証、新しい2モード×平均/中央値の
 ROOT点・SEM・fit係数と範囲・図出力・入力保持の検証が成功した。
 保存済み実データ集計で描画を確認した。サーバーでの新しい応答解析は未実行。
+
+## 描画時の物理単位換算
+
+`tools/plot_energy_response_overlays.py`（旧W重ね描き入口を含む）は、保存済みの
+集計CSVを読み、描画時だけchargeをCに換算する。解析ROOT、集計CSV、選別、
+積分区間は変更しない。C++解析の分布・相関・応答図も描画時にCへ換算する。
+数値CSVは従来のADC×sample単位を保持する。
+
+根拠は `external/DS3159_742_Digitizer_Family_r2_w.pdf` のp.1,3：
+12 bit、標準FSR 1 Vpp、入力50 Ω。既存featureのchargeは負極性パルスを
+正にしたADC×sampleの台形積分（閾値交差間、baseline基準）である。
+5 GS/s（名目0.2 ns/sample）では以下となる。
+
+- 電圧差：`ADC × 1000 / 4096 = ADC × 0.244140625 mV`
+- 電荷：`charge × (1 / 4096) × (0.2e-9 / 50) C`
+  = `charge × 9.765625e-16 C`
+
+この電荷はディジタイザ入力の積分電荷である。増幅器ゲイン、センサー増倍率、
+閾値外の面積の補正は含まない。平均・中央値・SEM・fitの傾きと切片を同じ係数で
+換算し、再fitはしない。電圧はbaselineからの差の換算であり、DC offsetを復元しない。
+DRS4のセル別時間校正は追加せず、既存のサンプル積分に名目時間間隔を掛ける。
+
+実機が特注2 Vppの場合は `--full-scale-v 2` を指定する。
+`--sampling-rate-gsps`（既定5）、`--impedance-ohm`（既定50）も指定可能。
+実機の取得設定に合わせること。例：
+
+```bash
+bash tools/plot_energy_response_overlays.sh "$response_output/central" "$response_output/central/overlays_coulomb"
+```
+
+新しい出力先を使う。`plot_descriptions.json` に取得設定・換算係数・Cでの描画点を記録し、
+ROOT canvasとPNG/PDFもCとなる。`plotted_points.csv` / `plotted_fits.csv` は
+入力照合用に換算前の値を保持する。後で他のPython描画へ追加するときは
+`tools/digitizer_units.py` の `adc_to_mv` / `charge_to_coulomb` を再利用できる。
+
+## 2026-12-15 図の更新
+
+通常解析（inclusive / central）と重ね描きの両方で、W=0とsumを図から除外する。
+図はFront / Backの2パネル。W凡例は系全体の総枚数。
+応答・保存直線fitの図は両軸を0始まりにする。相対残差の図は横軸を0始まりとし、
+負の残差は縦軸に残す。fitの範囲は測定範囲のまま（原点通過を強制しない）。
+CSVのW=0・sum・元の数値統計・fit係数は維持する。描画ROOTとPNG/PDFのchargeはC。
+C++にも `--full-scale-v` / `--sampling-rate-gsps` / `--impedance-ohm` を指定できる。
+`--response-y-max FRONT BACK SUM` の上限は今後C単位。互換性のため3値を受けるがsumは描かない。
+
+既存の集計CSVだけから応答の図を更新する場合：
+
+```bash
+bash tools/plot_energy_response_overlays.sh "$response_output/central" "$response_output/central/overlays_20261215"
+```
+
+分布・相関・残差図も更新する場合は `make -j2 energy-response` の後、
+既存のthrough-event ROOTを入力に新規の出力名で再解析する。rawからの再処理は不要。
+今回のローカル生成例は `result/energy_response/overlays_20261215/`。
+サーバーでの更新・実行は別途行う。
