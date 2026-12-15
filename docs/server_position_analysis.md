@@ -237,3 +237,19 @@ python3 tools/run_position_resolution.py --reuse-existing --runs 05265 --bins 60
 ```
 
 singleの出力キーは`core_h0p5_b60_shower15`、シャワーは`core_h0p75_b60_shower15`。
+
+## 全Runを確定した幅で再fit（2026-12-15）
+
+既定は60 bins（0.10 mm）、シャワー±0.9 mm、single±0.5 mm。
+保存済みthrough-event ROOTを使う場合は`--fits-only`で上流配列の再計算照合を省略できる。
+各ROOTのRun・condition・alignmentは検査し、fitの入力SHA256を保存する。
+feature/hit/through-eventは生成・変更しない。通常モードの完全照合も維持する。
+
+```bash
+python3 tools/run_position_resolution.py --fits-only --reuse-existing --require-all-runs \
+  --bins 60 --fit-half-width 0.9 --single-fit-half-width 0.5 --label all_shower18_20261215
+```
+
+`--runs`を省略すると全330 Runが対象。タングステン・エネルギー依存性はposition=-1、
+位置依存性はエネルギー別に集計する。出力キーは`core_h0p9_b60_all_shower18_20261215`。
+上流ROOTの生成・完全照合が必要な場合は`--fits-only`を付けずに実行する。

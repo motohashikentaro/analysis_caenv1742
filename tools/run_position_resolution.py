@@ -200,15 +200,18 @@ def main():
     parser.add_argument('--dry-run', action='store_true', help='Report input coverage without ROOT, binaries or data/result changes')
     parser.add_argument('--inventory-json', type=Path, help='Write the availability report, including missing runs and positions')
     parser.add_argument('--require-all-runs', action='store_true', help='Stop before processing if any requested metadata run lacks feature/raw input')
+    parser.add_argument('--fits-only', action='store_true', help='Refit existing through-event ROOTs after metadata/alignment checks; do not regenerate or revalidate upstream hit arrays')
     parser.add_argument('--roots-only', action='store_true', help='Generate/check hit and new-condition through-event ROOTs; skip fits and plots')
     parser.add_argument('--reference-run', default='05434-05438')
     parser.add_argument('--reference-condition', choices=[SINGLE, SHOWER], default=SINGLE)
-    parser.add_argument('--fit-half-width', type=float, default=0.75, help='Shower fit half-width in mm (default: 0.75)')
+    parser.add_argument('--fit-half-width', type=float, default=0.9, help='Shower fit half-width in mm (default: 0.9)')
     parser.add_argument('--single-fit-half-width', type=float, default=0.5, help='Single reference fit half-width in mm (default: 0.5)')
     parser.add_argument('--bins', type=int, default=60, help='Difference histogram bins over [-3, 3] mm (default: 60, width 0.10 mm)')
     parser.add_argument('--label', default='', help='Optional new output revision, e.g. review2')
     parser.add_argument('--runs', nargs='+', help='Optional subset of shower run numbers; default: all registered W>0 features')
     args = parser.parse_args()
+    if args.fits_only and (args.roots_only or args.extract_missing_features):
+        parser.error('--fits-only cannot be combined with ROOT/feature generation')
     if not re.fullmatch(r'\d+(?:-\d+)?', args.reference_run):
         parser.error('Invalid reference run')
     args.reference_run = '-'.join(f'{int(r):05d}' for r in args.reference_run.split('-'))
@@ -292,24 +295,29 @@ def main():
         feature = feature_path(run)
         require_metadata(feature, dict(run_number=run, feature_condition=FEATURE))
         hit = PROJECT / 'data/hit' / FEATURE / HIT / ('hit_' + run + '.root')
-        if hit.exists():
-            if not args.reuse_existing:
-                raise RuntimeError('Existing hit; use --reuse-existing: ' + str(hit))
-            execute('check_hit_' + run, [PROJECT / 'bin/analysis_input_info', '--check-hit', feature, hit])
-        else:
-            execute('hit_' + run, [PROJECT / 'bin/hit_extractor', feature], PROJECT / 'bin')
-        hit_info = require_metadata(hit, dict(run_number=run, feature_condition=FEATURE,
-                                            tracker_condition='CorrectThresTracker', dut_condition='CorrectThresDut'))
         root = PROJECT / 'data/through_event' / FEATURE / HIT / (STRIP + '-' + pixel) / ('through_event_' + run + '.root')
-        if root.exists():
-            if not args.reuse_existing:
-                raise RuntimeError('Existing through-event; use --reuse-existing: ' + str(root))
-            execute('check_root_' + run + '_' + pixel, [PROJECT / 'bin/analysis_input_info', '--check-through', hit, root])
+        if args.fits_only:
+            if not root.is_file():
+                raise RuntimeError('Missing existing through-event ROOT: ' + str(root))
+            hit_info = None
         else:
-            command = [PROJECT / 'bin/through_event_extractor_jps2026', hit]
-            if pixel == SINGLE:
-                command += ['--pixel-condition', SINGLE]
-            execute('root_' + run + '_' + pixel, command)
+            if hit.exists():
+                if not args.reuse_existing:
+                    raise RuntimeError('Existing hit; use --reuse-existing: ' + str(hit))
+                execute('check_hit_' + run, [PROJECT / 'bin/analysis_input_info', '--check-hit', feature, hit])
+            else:
+                execute('hit_' + run, [PROJECT / 'bin/hit_extractor', feature], PROJECT / 'bin')
+            hit_info = require_metadata(hit, dict(run_number=run, feature_condition=FEATURE,
+                                                tracker_condition='CorrectThresTracker', dut_condition='CorrectThresDut'))
+            if root.exists():
+                if not args.reuse_existing:
+                    raise RuntimeError('Existing through-event; use --reuse-existing: ' + str(root))
+                execute('check_root_' + run + '_' + pixel, [PROJECT / 'bin/analysis_input_info', '--check-through', hit, root])
+            else:
+                command = [PROJECT / 'bin/through_event_extractor_jps2026', hit]
+                if pixel == SINGLE:
+                    command += ['--pixel-condition', SINGLE]
+                execute('root_' + run + '_' + pixel, command)
         root_info = require_metadata(root, dict(run_number=run, feature_condition=FEATURE,
             tracker_condition='CorrectThresTracker', dut_condition='CorrectThresDut',
             strip_reconstruction_condition=STRIP, pixel_reconstruction_condition=pixel, alignment_version='JPS2026'))
@@ -317,7 +325,7 @@ def main():
         if alignment['strip'] != dict(x=-1.07, y=-1.92) or alignment['dut_front'] != dict(x=-1.69, y=-2.66) or alignment['dut_back'] != dict(x=-1.70, y=-2.74):
             raise RuntimeError('Unexpected JPS alignment: ' + str(root))
         return dict(run=run, feature=str(feature), hit=str(hit), root=str(root),
-                    hit_rows=hit_info['entries'], through_events=root_info['entries'])
+                    hit_rows=hit_info['entries'] if hit_info else None, through_events=root_info['entries'])
     reference = prepare(args.reference_run, args.reference_condition)
     showers = []
     for run in selected:
@@ -384,7 +392,8 @@ def main():
         invalid_fits=[r for r in rows if r['fit_status'] != '0' or r['fit_valid'] != '1'],
         positions=sorted({float(r['position']) for r in rows}),
         numerical_plot_validation_passed=True,
-        reuse_policy='pre-existing hits/ROOTs fully recomputed and compared by row/branch plus metadata; fit reuse requires matching input/binary manifests'))
+        fits_only=args.fits_only,
+        reuse_policy=('existing through-event metadata/alignment checked; upstream arrays not recomputed' if args.fits_only else 'pre-existing hits/ROOTs fully recomputed and compared by row/branch plus metadata; fit reuse requires matching input/binary manifests')))
     print('Finished:', result)
     print('Runs:', len(showers), 'fits:', len(rows), 'grouped directions:', len(grouped), flush=True)
 
