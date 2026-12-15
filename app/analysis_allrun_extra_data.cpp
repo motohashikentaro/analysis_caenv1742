@@ -24,6 +24,8 @@
 #include <TROOT.h>
 #include <TStyle.h>
 #include <TString.h>
+#include <TFile.h>
+#include <TPad.h>
 
 namespace fs = std::filesystem;
 
@@ -36,6 +38,7 @@ constexpr double kHistogramMax = 3.0;
 
 double kFitHalfWidth = 0.5;
 bool single_input = false;
+bool slide_style = false;
 std::string condition_identity;
 constexpr double kInitialSigma = 0.5;
 constexpr double kSigmaMin = 0.01;
@@ -273,6 +276,25 @@ bool AnalyzeFile(
         )
     );
 
+    // Keep numerical fitting independent of the presentation option.
+    if (slide_style) {
+        for (int panel = 1; panel <= 4; ++panel) {
+            auto* pad = static_cast<TPad*>(canvas->cd(panel));
+            const bool right = panel % 2 == 0;
+            const bool top = panel <= 2;
+            pad->SetPad(right ? 0.51 : 0.0, top ? 0.50 : 0.0,
+                        right ? 1.0 : 0.51, top ? 1.0 : 0.50);
+            pad->SetLeftMargin(right ? 0.095 : 0.16);
+            pad->SetRightMargin(0.025);
+            pad->SetBottomMargin(0.16);
+            pad->SetTopMargin(0.025);
+        }
+    }
+
+    std::ostringstream histogram_rows;
+    histogram_rows << std::setprecision(17)
+        << "side,axis,bin,low_mm,high_mm,count,error\n";
+
     // 1ファイル分の結果を、解析完了後にまとめて書く。
     std::ostringstream rows;
     rows << std::setprecision(17);
@@ -438,6 +460,31 @@ bool AnalyzeFile(
 
             PlotSupporter::SetHistStyle1D(&hist);
 
+            if (slide_style) {
+                auto* x = hist.GetXaxis();
+                auto* y = hist.GetYaxis();
+                const std::string side_label = side == "front" ? "Front" : "Back";
+                const std::string axis_label = axis == "x" ? "X" : "Y";
+                x->SetTitle((side_label + " " + axis_label + " residual [mm]").c_str());
+                y->SetTitle(side == "front" ? "Entries" : "");
+                x->SetTitleSize(0.055);
+                y->SetTitleSize(0.055);
+                x->SetLabelSize(0.05);
+                y->SetLabelSize(0.05);
+                x->SetTitleOffset(1.2);
+                y->SetTitleOffset(1.35);
+                x->SetNdivisions(506);
+                y->SetNdivisions(505);
+                // Four large annotation lines stay above the histogram.
+                hist.SetMaximum(1.7 * std::max(hist.GetMaximum(), peak > 0 ? peak : 0.0));
+                hist.SetMinimum(0);
+                for (int bin = 0; bin <= hist.GetNbinsX() + 1; ++bin) {
+                    histogram_rows << side << ',' << axis << ',' << bin << ','
+                        << x->GetBinLowEdge(bin) << ',' << x->GetBinUpEdge(bin) << ','
+                        << hist.GetBinContent(bin) << ',' << hist.GetBinError(bin) << '\n';
+                }
+            }
+
             hist.Draw("HIST");
 
             if (functions[index]) {
@@ -447,6 +494,16 @@ bool AnalyzeFile(
             TLatex latex;
             latex.SetNDC();
             latex.SetTextSize(0.035);
+
+            if (slide_style) {
+                latex.SetTextSize(0.047);
+                const double left = gPad->GetLeftMargin() + 0.025;
+                latex.DrawLatex(left, 0.90, "Work in Progress");
+                latex.DrawLatex(left, 0.83, Form("Run %s", td.run_number_.c_str()));
+                latex.DrawLatex(left, 0.76, Form("Energy: %.1f GeV", meta.energy));
+                latex.DrawLatex(left, 0.69, Form("W plate: %d", meta.nw));
+            }
+            else {
 
             latex.DrawLatex(
                 0.15, 0.89,
@@ -500,6 +557,8 @@ bool AnalyzeFile(
                 );
             }
 
+            }
+
             rows
                 << td.run_number_ << ','
                 << meta.energy << ','
@@ -549,6 +608,21 @@ bool AnalyzeFile(
     if(!text_output) throw std::runtime_error("Cannot write fit text");
 
     canvas->SaveAs(image_path.string().c_str());
+    if (slide_style) {
+        canvas->SaveAs((run_output / "difference.pdf").string().c_str());
+        std::ofstream histogram_csv(run_output / "histogram_bins.csv");
+        histogram_csv << histogram_rows.str();
+        histogram_csv.close();
+        if (!histogram_csv) throw std::runtime_error("Cannot write histogram CSV");
+        TFile saved((run_output / "difference.root").string().c_str(), "CREATE");
+        if (saved.IsZombie()) throw std::runtime_error("Cannot create saved plot ROOT");
+        canvas->Write("difference");
+        for (std::size_t i = 0; i < histograms.size(); ++i) {
+            histograms[i]->Write();
+            if (functions[i]) functions[i]->Write();
+        }
+        saved.Close();
+    }
     canvas->Clear();
 
     result_csv << rows.str();
@@ -606,7 +680,7 @@ int main(int argc, char* argv[])
     if (argc < 2) {
         std::cerr
             << "Usage: " << argv[0]
-            << " input.root_or_directory [output_directory] [--fit-half-width mm] [--bins N]\n"
+            << " input.root_or_directory [output_directory] [--fit-half-width mm] [--bins N] [--slide-style]\n"
             << "Relative input paths are resolved "
             << "from the project root.\n";
 
@@ -633,6 +707,7 @@ int main(int argc, char* argv[])
             const std::string arg = argv[i];
             if(arg == "--fit-half-width" && i + 1 < argc) kFitHalfWidth = std::stod(argv[++i]);
             else if(arg == "--bins" && i + 1 < argc) kHistogramBins = std::stoi(argv[++i]);
+            else if(arg == "--slide-style") slide_style = true;
             else if(arg.rfind("--", 0) == 0 || !output_argument.empty()) throw std::runtime_error("Unknown/duplicate argument: " + arg);
             else output_argument = arg;
         }
@@ -705,6 +780,7 @@ int main(int argc, char* argv[])
 
         std::ofstream settings(output_dir / "fit_settings.txt");
         settings << "histogram_bins=" << kHistogramBins << "\nfit_half_width_mm=" << kFitHalfWidth
+                 << "\nslide_style=" << (slide_style ? "true" : "false")
                  << "\npeak=maximum sum of three adjacent bins\ncondition=" << condition_identity << "\n";
         settings.close();
         if(!settings) throw std::runtime_error("Cannot record fit settings");
