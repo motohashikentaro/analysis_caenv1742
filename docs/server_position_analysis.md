@@ -206,3 +206,22 @@ Git管理用Run表への切替後も、Python/C++の`config/`優先、C++の`con
 he06でのJSON header不足への修正後は、そのheaderを読み込むと必ずエラーにする環境で
 対象11 appを新規ビルドし、Seed3x3条件・サーバー手順・3依存性の基準値検証を実行して成功した。
 サーバー接続・GitHubへのpush・全Runの本番実行は行っていない。
+
+## 2026-12-15 ビン幅の調整
+
+Difference分布の既定を120ビン（0.05 mm）から60ビン（0.10 mm）へ変更。
+範囲−3〜3 mm、ピーク±0.5 mmのGaussian fit、選別条件は維持する。
+既存結果を残し、単一粒子基準とRun 05265を同じビン幅で再fitする例：
+
+```bash
+cd ~/work/lgad/analysis_caenv1742
+git pull --ff-only origin main
+source ~/bin/setting_shell/root_for_he06.sh
+make -j2 position-analysis
+python3 tools/run_position_resolution.py --reuse-existing --runs 05265 --bins 60 --label coarse60
+```
+
+新しい図の末尾は `difference/core_h0p5_b60_coarse60/difference.png`（単一粒子）と
+`position_resolution/difference/core_h0p5_b60_coarse60/runs/run_05265/difference.png`（シャワー）。
+元のROOTと120ビンの結果は維持する。比較にはfit_results.txt/csvのsigma、誤差、
+fit status、共分散、制約到達も確認し、ビン幅だけで改善と断定しない。

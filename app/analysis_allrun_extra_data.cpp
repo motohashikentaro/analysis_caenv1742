@@ -30,7 +30,7 @@ namespace fs = std::filesystem;
 namespace {
 
 // ヒストグラム・フィットの共通設定
-int kHistogramBins = 120;
+int kHistogramBins = 60; // 0.10 mm bins over [-3, 3] mm
 constexpr double kHistogramMin = -3.0;
 constexpr double kHistogramMax = 3.0;
 

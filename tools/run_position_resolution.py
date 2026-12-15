@@ -204,7 +204,7 @@ def main():
     parser.add_argument('--reference-run', default='05434-05438')
     parser.add_argument('--reference-condition', choices=[SINGLE, SHOWER], default=SINGLE)
     parser.add_argument('--fit-half-width', type=float, default=0.5)
-    parser.add_argument('--bins', type=int, default=120)
+    parser.add_argument('--bins', type=int, default=60, help='Difference histogram bins over [-3, 3] mm (default: 60, width 0.10 mm)')
     parser.add_argument('--label', default='', help='Optional new output revision, e.g. review2')
     parser.add_argument('--runs', nargs='+', help='Optional subset of shower run numbers; default: all registered W>0 features')
     args = parser.parse_args()
