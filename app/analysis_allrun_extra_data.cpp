@@ -474,10 +474,6 @@ bool AnalyzeFile(
                 x->SetTitleOffset(1.2);
                 y->SetTitleOffset(1.35);
                 x->SetNdivisions(506);
-                y->SetNdivisions(505);
-                // Four large annotation lines stay above the histogram.
-                hist.SetMaximum(1.7 * std::max(hist.GetMaximum(), peak > 0 ? peak : 0.0));
-                hist.SetMinimum(0);
                 for (int bin = 0; bin <= hist.GetNbinsX() + 1; ++bin) {
                     histogram_rows << side << ',' << axis << ',' << bin << ','
                         << x->GetBinLowEdge(bin) << ',' << x->GetBinUpEdge(bin) << ','
